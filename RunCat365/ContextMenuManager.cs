@@ -188,10 +188,7 @@ namespace RunCat365
                 projectPageMenu
             );
 
-            var fileSearchMenu = new CustomToolStripMenuItem(Strings.Menu_FileSearch)
-            {
-                ShortcutKeyDisplayString = GlobalHotkey.DisplayText
-            };
+            var fileSearchMenu = new CustomToolStripMenuItem($"{Strings.Menu_FileSearch} ({GlobalHotkey.DisplayText})");
             fileSearchMenu.Click += (sender, e) => openFileSearch();
 
             var rebuildFileIndexMenu = new CustomToolStripMenuItem(Strings.Menu_RebuildFileIndex);

@@ -237,8 +237,8 @@ namespace RunCat365
 
         private void IndexByDirectoryScan(FileIndex index, string rootPath, CancellationToken cancellationToken)
         {
-            var rootName = Path.TrimEndingDirectorySeparator(rootPath);
-            index.AddOrUpdate(ToPathKey(rootName), 0, rootName, true, isRoot: true);
+            var rootName = rootPath.TrimEnd('\\', '/');
+            index.AddOrUpdate(ToPathKey(rootPath), 0, rootName, true, isRoot: true);
             ScanDirectory(index, rootPath, cancellationToken, true);
         }
 
