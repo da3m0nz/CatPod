@@ -300,4 +300,138 @@
   <data name="CustomRunner_PreviewSpeed" xml:space="preserve">
     <value>미리보기 속도:</value>
   </data>
+  <data name="Menu_FileSearch" xml:space="preserve">
+    <value>파일 검색…</value>
+  </data>
+  <data name="Menu_RebuildFileIndex" xml:space="preserve">
+    <value>파일 인덱스 다시 만들기</value>
+  </data>
+  <data name="Menu_RestartAsAdministrator" xml:space="preserve">
+    <value>관리자 권한으로 다시 시작 (빠른 NTFS 인덱싱)</value>
+  </data>
+  <data name="FileSearch_Title" xml:space="preserve">
+    <value>RunCat 365 - 파일 검색</value>
+  </data>
+  <data name="FileSearch_Placeholder" xml:space="preserve">
+    <value>검색</value>
+  </data>
+  <data name="FileSearch_Filter_All" xml:space="preserve">
+    <value>모두</value>
+  </data>
+  <data name="FileSearch_Filter_Audio" xml:space="preserve">
+    <value>오디오</value>
+  </data>
+  <data name="FileSearch_Filter_Compressed" xml:space="preserve">
+    <value>압축</value>
+  </data>
+  <data name="FileSearch_Filter_Document" xml:space="preserve">
+    <value>문서</value>
+  </data>
+  <data name="FileSearch_Filter_Executable" xml:space="preserve">
+    <value>실행 파일</value>
+  </data>
+  <data name="FileSearch_Filter_Folder" xml:space="preserve">
+    <value>폴더</value>
+  </data>
+  <data name="FileSearch_Filter_Picture" xml:space="preserve">
+    <value>사진</value>
+  </data>
+  <data name="FileSearch_Filter_Video" xml:space="preserve">
+    <value>비디오</value>
+  </data>
+  <data name="FileSearch_Column_Name" xml:space="preserve">
+    <value>이름</value>
+  </data>
+  <data name="FileSearch_Column_Path" xml:space="preserve">
+    <value>경로</value>
+  </data>
+  <data name="FileSearch_Column_Size" xml:space="preserve">
+    <value>크기</value>
+  </data>
+  <data name="FileSearch_Column_DateModified" xml:space="preserve">
+    <value>수정한 날짜</value>
+  </data>
+  <data name="FileSearch_Menu_Search" xml:space="preserve">
+    <value>검색(&amp;S)</value>
+  </data>
+  <data name="FileSearch_Menu_MatchCase" xml:space="preserve">
+    <value>대/소문자 구분</value>
+  </data>
+  <data name="FileSearch_Menu_MatchWholeWord" xml:space="preserve">
+    <value>단어 단위로 일치</value>
+  </data>
+  <data name="FileSearch_Menu_MatchPath" xml:space="preserve">
+    <value>경로 일치</value>
+  </data>
+  <data name="FileSearch_Menu_EnableRegex" xml:space="preserve">
+    <value>정규식 사용</value>
+  </data>
+  <data name="FileSearch_Menu_Index" xml:space="preserve">
+    <value>인덱스(&amp;I)</value>
+  </data>
+  <data name="FileSearch_Menu_Help" xml:space="preserve">
+    <value>도움말(&amp;H)</value>
+  </data>
+  <data name="FileSearch_Menu_SearchSyntax" xml:space="preserve">
+    <value>검색 구문</value>
+  </data>
+  <data name="FileSearch_Action_Open" xml:space="preserve">
+    <value>열기</value>
+  </data>
+  <data name="FileSearch_Action_OpenPath" xml:space="preserve">
+    <value>경로 열기</value>
+  </data>
+  <data name="FileSearch_Action_Copy" xml:space="preserve">
+    <value>복사</value>
+  </data>
+  <data name="FileSearch_Action_CopyFullPath" xml:space="preserve">
+    <value>전체 경로 복사</value>
+  </data>
+  <data name="FileSearch_Action_CopyName" xml:space="preserve">
+    <value>이름 복사</value>
+  </data>
+  <data name="FileSearch_Action_Properties" xml:space="preserve">
+    <value>속성</value>
+  </data>
+  <data name="FileSearch_Status_Objects" xml:space="preserve">
+    <value>개체 {0:N0}개</value>
+  </data>
+  <data name="FileSearch_Status_Indexing" xml:space="preserve">
+    <value>인덱싱 중… {0:N0}</value>
+  </data>
+  <data name="FileSearch_Status_Index" xml:space="preserve">
+    <value>{0:N0}개 인덱싱됨 ({1})</value>
+  </data>
+  <data name="FileSearch_Mode_NtfsJournal" xml:space="preserve">
+    <value>NTFS 저널</value>
+  </data>
+  <data name="FileSearch_Mode_DirectoryScan" xml:space="preserve">
+    <value>폴더 스캔</value>
+  </data>
+  <data name="FileSearch_Mode_Mixed" xml:space="preserve">
+    <value>NTFS 저널 + 폴더 스캔</value>
+  </data>
+  <data name="FileSearch_Status_InvalidQuery" xml:space="preserve">
+    <value>잘못된 검색: {0}</value>
+  </data>
+  <data name="FileSearch_SyntaxHelp" xml:space="preserve">
+    <value>Global hotkey: {hotkey}
+
+space	AND (all terms must match)
+|	OR
+!	NOT
+"..."	exact phrase
+* ?	wildcards (match the whole name)
+\	a term containing \ matches the full path
+
+ext:jpg;png	file extensions
+file: / folder:	files only / folders only
+path:text	match against the full path
+regex:pattern	regular expression
+case:text	case-sensitive term
+size:&gt;10mb	size (b, kb, mb, gb; empty, tiny, small, medium, large, huge, gigantic)
+dm:today	date modified (today, yesterday, thisweek, lastweek, thismonth, lastmonth, thisyear, lastyear, 2026, 2026-05, 2026-05-31; with &lt; &lt;= &gt; &gt;=)
+
+Enter: open    Ctrl+Enter: open path    Ctrl+C: copy    Ctrl+Shift+C: copy full path    Alt+Enter: properties    Esc: hide</value>
+  </data>
 </root>

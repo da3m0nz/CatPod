@@ -300,4 +300,138 @@
   <data name="CustomRunner_PreviewSpeed" xml:space="preserve">
     <value>预览速度:</value>
   </data>
+  <data name="Menu_FileSearch" xml:space="preserve">
+    <value>搜索文件…</value>
+  </data>
+  <data name="Menu_RebuildFileIndex" xml:space="preserve">
+    <value>重建文件索引</value>
+  </data>
+  <data name="Menu_RestartAsAdministrator" xml:space="preserve">
+    <value>以管理员身份重启（快速 NTFS 索引）</value>
+  </data>
+  <data name="FileSearch_Title" xml:space="preserve">
+    <value>RunCat 365 - 文件搜索</value>
+  </data>
+  <data name="FileSearch_Placeholder" xml:space="preserve">
+    <value>搜索</value>
+  </data>
+  <data name="FileSearch_Filter_All" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="FileSearch_Filter_Audio" xml:space="preserve">
+    <value>音频</value>
+  </data>
+  <data name="FileSearch_Filter_Compressed" xml:space="preserve">
+    <value>压缩文件</value>
+  </data>
+  <data name="FileSearch_Filter_Document" xml:space="preserve">
+    <value>文档</value>
+  </data>
+  <data name="FileSearch_Filter_Executable" xml:space="preserve">
+    <value>可执行文件</value>
+  </data>
+  <data name="FileSearch_Filter_Folder" xml:space="preserve">
+    <value>文件夹</value>
+  </data>
+  <data name="FileSearch_Filter_Picture" xml:space="preserve">
+    <value>图片</value>
+  </data>
+  <data name="FileSearch_Filter_Video" xml:space="preserve">
+    <value>视频</value>
+  </data>
+  <data name="FileSearch_Column_Name" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="FileSearch_Column_Path" xml:space="preserve">
+    <value>路径</value>
+  </data>
+  <data name="FileSearch_Column_Size" xml:space="preserve">
+    <value>大小</value>
+  </data>
+  <data name="FileSearch_Column_DateModified" xml:space="preserve">
+    <value>修改日期</value>
+  </data>
+  <data name="FileSearch_Menu_Search" xml:space="preserve">
+    <value>搜索(&amp;S)</value>
+  </data>
+  <data name="FileSearch_Menu_MatchCase" xml:space="preserve">
+    <value>区分大小写</value>
+  </data>
+  <data name="FileSearch_Menu_MatchWholeWord" xml:space="preserve">
+    <value>全字匹配</value>
+  </data>
+  <data name="FileSearch_Menu_MatchPath" xml:space="preserve">
+    <value>匹配路径</value>
+  </data>
+  <data name="FileSearch_Menu_EnableRegex" xml:space="preserve">
+    <value>启用正则表达式</value>
+  </data>
+  <data name="FileSearch_Menu_Index" xml:space="preserve">
+    <value>索引(&amp;I)</value>
+  </data>
+  <data name="FileSearch_Menu_Help" xml:space="preserve">
+    <value>帮助(&amp;H)</value>
+  </data>
+  <data name="FileSearch_Menu_SearchSyntax" xml:space="preserve">
+    <value>搜索语法</value>
+  </data>
+  <data name="FileSearch_Action_Open" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="FileSearch_Action_OpenPath" xml:space="preserve">
+    <value>打开路径</value>
+  </data>
+  <data name="FileSearch_Action_Copy" xml:space="preserve">
+    <value>复制</value>
+  </data>
+  <data name="FileSearch_Action_CopyFullPath" xml:space="preserve">
+    <value>复制完整路径</value>
+  </data>
+  <data name="FileSearch_Action_CopyName" xml:space="preserve">
+    <value>复制名称</value>
+  </data>
+  <data name="FileSearch_Action_Properties" xml:space="preserve">
+    <value>属性</value>
+  </data>
+  <data name="FileSearch_Status_Objects" xml:space="preserve">
+    <value>{0:N0} 个对象</value>
+  </data>
+  <data name="FileSearch_Status_Indexing" xml:space="preserve">
+    <value>正在索引… {0:N0}</value>
+  </data>
+  <data name="FileSearch_Status_Index" xml:space="preserve">
+    <value>已索引 {0:N0} 项 ({1})</value>
+  </data>
+  <data name="FileSearch_Mode_NtfsJournal" xml:space="preserve">
+    <value>NTFS 日志</value>
+  </data>
+  <data name="FileSearch_Mode_DirectoryScan" xml:space="preserve">
+    <value>文件夹扫描</value>
+  </data>
+  <data name="FileSearch_Mode_Mixed" xml:space="preserve">
+    <value>NTFS 日志 + 文件夹扫描</value>
+  </data>
+  <data name="FileSearch_Status_InvalidQuery" xml:space="preserve">
+    <value>无效的搜索: {0}</value>
+  </data>
+  <data name="FileSearch_SyntaxHelp" xml:space="preserve">
+    <value>Global hotkey: {hotkey}
+
+space	AND (all terms must match)
+|	OR
+!	NOT
+"..."	exact phrase
+* ?	wildcards (match the whole name)
+\	a term containing \ matches the full path
+
+ext:jpg;png	file extensions
+file: / folder:	files only / folders only
+path:text	match against the full path
+regex:pattern	regular expression
+case:text	case-sensitive term
+size:&gt;10mb	size (b, kb, mb, gb; empty, tiny, small, medium, large, huge, gigantic)
+dm:today	date modified (today, yesterday, thisweek, lastweek, thismonth, lastmonth, thisyear, lastyear, 2026, 2026-05, 2026-05-31; with &lt; &lt;= &gt; &gt;=)
+
+Enter: open    Ctrl+Enter: open path    Ctrl+C: copy    Ctrl+Shift+C: copy full path    Alt+Enter: properties    Esc: hide</value>
+  </data>
 </root>

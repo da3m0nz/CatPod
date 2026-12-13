@@ -300,4 +300,138 @@
   <data name="CustomRunner_PreviewSpeed" xml:space="preserve">
     <value>プレビュー速度:</value>
   </data>
+  <data name="Menu_FileSearch" xml:space="preserve">
+    <value>ファイル検索…</value>
+  </data>
+  <data name="Menu_RebuildFileIndex" xml:space="preserve">
+    <value>ファイルインデックスを再構築</value>
+  </data>
+  <data name="Menu_RestartAsAdministrator" xml:space="preserve">
+    <value>管理者として再起動 (高速 NTFS インデックス)</value>
+  </data>
+  <data name="FileSearch_Title" xml:space="preserve">
+    <value>RunCat 365 - ファイル検索</value>
+  </data>
+  <data name="FileSearch_Placeholder" xml:space="preserve">
+    <value>検索</value>
+  </data>
+  <data name="FileSearch_Filter_All" xml:space="preserve">
+    <value>すべて</value>
+  </data>
+  <data name="FileSearch_Filter_Audio" xml:space="preserve">
+    <value>オーディオ</value>
+  </data>
+  <data name="FileSearch_Filter_Compressed" xml:space="preserve">
+    <value>圧縮</value>
+  </data>
+  <data name="FileSearch_Filter_Document" xml:space="preserve">
+    <value>ドキュメント</value>
+  </data>
+  <data name="FileSearch_Filter_Executable" xml:space="preserve">
+    <value>実行可能ファイル</value>
+  </data>
+  <data name="FileSearch_Filter_Folder" xml:space="preserve">
+    <value>フォルダー</value>
+  </data>
+  <data name="FileSearch_Filter_Picture" xml:space="preserve">
+    <value>画像</value>
+  </data>
+  <data name="FileSearch_Filter_Video" xml:space="preserve">
+    <value>ビデオ</value>
+  </data>
+  <data name="FileSearch_Column_Name" xml:space="preserve">
+    <value>名前</value>
+  </data>
+  <data name="FileSearch_Column_Path" xml:space="preserve">
+    <value>パス</value>
+  </data>
+  <data name="FileSearch_Column_Size" xml:space="preserve">
+    <value>サイズ</value>
+  </data>
+  <data name="FileSearch_Column_DateModified" xml:space="preserve">
+    <value>更新日時</value>
+  </data>
+  <data name="FileSearch_Menu_Search" xml:space="preserve">
+    <value>検索(&amp;S)</value>
+  </data>
+  <data name="FileSearch_Menu_MatchCase" xml:space="preserve">
+    <value>大文字と小文字を区別</value>
+  </data>
+  <data name="FileSearch_Menu_MatchWholeWord" xml:space="preserve">
+    <value>単語単位で検索</value>
+  </data>
+  <data name="FileSearch_Menu_MatchPath" xml:space="preserve">
+    <value>パスも検索</value>
+  </data>
+  <data name="FileSearch_Menu_EnableRegex" xml:space="preserve">
+    <value>正規表現を使用</value>
+  </data>
+  <data name="FileSearch_Menu_Index" xml:space="preserve">
+    <value>インデックス(&amp;I)</value>
+  </data>
+  <data name="FileSearch_Menu_Help" xml:space="preserve">
+    <value>ヘルプ(&amp;H)</value>
+  </data>
+  <data name="FileSearch_Menu_SearchSyntax" xml:space="preserve">
+    <value>検索構文</value>
+  </data>
+  <data name="FileSearch_Action_Open" xml:space="preserve">
+    <value>開く</value>
+  </data>
+  <data name="FileSearch_Action_OpenPath" xml:space="preserve">
+    <value>パスを開く</value>
+  </data>
+  <data name="FileSearch_Action_Copy" xml:space="preserve">
+    <value>コピー</value>
+  </data>
+  <data name="FileSearch_Action_CopyFullPath" xml:space="preserve">
+    <value>フルパスをコピー</value>
+  </data>
+  <data name="FileSearch_Action_CopyName" xml:space="preserve">
+    <value>名前をコピー</value>
+  </data>
+  <data name="FileSearch_Action_Properties" xml:space="preserve">
+    <value>プロパティ</value>
+  </data>
+  <data name="FileSearch_Status_Objects" xml:space="preserve">
+    <value>{0:N0} 個のオブジェクト</value>
+  </data>
+  <data name="FileSearch_Status_Indexing" xml:space="preserve">
+    <value>インデックス作成中… {0:N0}</value>
+  </data>
+  <data name="FileSearch_Status_Index" xml:space="preserve">
+    <value>{0:N0} 件をインデックス済み ({1})</value>
+  </data>
+  <data name="FileSearch_Mode_NtfsJournal" xml:space="preserve">
+    <value>NTFS ジャーナル</value>
+  </data>
+  <data name="FileSearch_Mode_DirectoryScan" xml:space="preserve">
+    <value>フォルダースキャン</value>
+  </data>
+  <data name="FileSearch_Mode_Mixed" xml:space="preserve">
+    <value>NTFS ジャーナル + フォルダースキャン</value>
+  </data>
+  <data name="FileSearch_Status_InvalidQuery" xml:space="preserve">
+    <value>無効な検索: {0}</value>
+  </data>
+  <data name="FileSearch_SyntaxHelp" xml:space="preserve">
+    <value>Global hotkey: {hotkey}
+
+space	AND (all terms must match)
+|	OR
+!	NOT
+"..."	exact phrase
+* ?	wildcards (match the whole name)
+\	a term containing \ matches the full path
+
+ext:jpg;png	file extensions
+file: / folder:	files only / folders only
+path:text	match against the full path
+regex:pattern	regular expression
+case:text	case-sensitive term
+size:&gt;10mb	size (b, kb, mb, gb; empty, tiny, small, medium, large, huge, gigantic)
+dm:today	date modified (today, yesterday, thisweek, lastweek, thismonth, lastmonth, thisyear, lastyear, 2026, 2026-05, 2026-05-31; with &lt; &lt;= &gt; &gt;=)
+
+Enter: open    Ctrl+Enter: open path    Ctrl+C: copy    Ctrl+Shift+C: copy full path    Alt+Enter: properties    Esc: hide</value>
+  </data>
 </root>

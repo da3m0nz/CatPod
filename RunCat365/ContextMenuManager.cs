@@ -48,6 +48,10 @@ namespace RunCat365
             Func<bool> getLaunchAtStartup,
             Func<bool, bool> toggleLaunchAtStartup,
             Action openProjectPage,
+            Action openFileSearch,
+            Action rebuildFileIndex,
+            Func<bool> isElevated,
+            Action restartAsAdministrator,
             Action onExit
         )
         {
@@ -184,12 +188,31 @@ namespace RunCat365
                 projectPageMenu
             );
 
+            var fileSearchMenu = new CustomToolStripMenuItem(Strings.Menu_FileSearch)
+            {
+                ShortcutKeyDisplayString = GlobalHotkey.DisplayText
+            };
+            fileSearchMenu.Click += (sender, e) => openFileSearch();
+
+            var rebuildFileIndexMenu = new CustomToolStripMenuItem(Strings.Menu_RebuildFileIndex);
+            rebuildFileIndexMenu.Click += (sender, e) => rebuildFileIndex();
+            settingsMenu.DropDownItems.Add(rebuildFileIndexMenu);
+
+            if (!isElevated())
+            {
+                var restartAsAdministratorMenu = new CustomToolStripMenuItem(Strings.Menu_RestartAsAdministrator);
+                restartAsAdministratorMenu.Click += (sender, e) => restartAsAdministrator();
+                settingsMenu.DropDownItems.Add(restartAsAdministratorMenu);
+            }
+
             var exitMenu = new CustomToolStripMenuItem(Strings.Menu_Exit);
             exitMenu.Click += (sender, e) => onExit();
 
             var contextMenuStrip = new ContextMenuStrip(new Container());
             contextMenuStrip.Items.AddRange(
                 systemInfoMenu,
+                new ToolStripSeparator(),
+                fileSearchMenu,
                 new ToolStripSeparator(),
                 runnersMenu,
                 customRunnersMenu,
@@ -206,6 +229,10 @@ namespace RunCat365
 
             notifyIcon.Visible = true;
             notifyIcon.ContextMenuStrip = contextMenuStrip;
+            notifyIcon.MouseDoubleClick += (sender, e) =>
+            {
+                if (e.Button == MouseButtons.Left) openFileSearch();
+            };
         }
 
         private static void HandleMenuItemSelection<T>(

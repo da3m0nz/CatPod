@@ -527,5 +527,239 @@ namespace RunCat365.Properties {
                 return ResourceManager.GetString("TemperatureUnit_Fahrenheit", resourceCulture);
             }
         }
+
+        internal static string Menu_FileSearch {
+            get {
+                return ResourceManager.GetString("Menu_FileSearch", resourceCulture);
+            }
+        }
+
+        internal static string Menu_RebuildFileIndex {
+            get {
+                return ResourceManager.GetString("Menu_RebuildFileIndex", resourceCulture);
+            }
+        }
+
+        internal static string Menu_RestartAsAdministrator {
+            get {
+                return ResourceManager.GetString("Menu_RestartAsAdministrator", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Title {
+            get {
+                return ResourceManager.GetString("FileSearch_Title", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Placeholder {
+            get {
+                return ResourceManager.GetString("FileSearch_Placeholder", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Filter_All {
+            get {
+                return ResourceManager.GetString("FileSearch_Filter_All", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Filter_Audio {
+            get {
+                return ResourceManager.GetString("FileSearch_Filter_Audio", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Filter_Compressed {
+            get {
+                return ResourceManager.GetString("FileSearch_Filter_Compressed", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Filter_Document {
+            get {
+                return ResourceManager.GetString("FileSearch_Filter_Document", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Filter_Executable {
+            get {
+                return ResourceManager.GetString("FileSearch_Filter_Executable", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Filter_Folder {
+            get {
+                return ResourceManager.GetString("FileSearch_Filter_Folder", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Filter_Picture {
+            get {
+                return ResourceManager.GetString("FileSearch_Filter_Picture", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Filter_Video {
+            get {
+                return ResourceManager.GetString("FileSearch_Filter_Video", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Column_Name {
+            get {
+                return ResourceManager.GetString("FileSearch_Column_Name", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Column_Path {
+            get {
+                return ResourceManager.GetString("FileSearch_Column_Path", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Column_Size {
+            get {
+                return ResourceManager.GetString("FileSearch_Column_Size", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Column_DateModified {
+            get {
+                return ResourceManager.GetString("FileSearch_Column_DateModified", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Menu_Search {
+            get {
+                return ResourceManager.GetString("FileSearch_Menu_Search", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Menu_MatchCase {
+            get {
+                return ResourceManager.GetString("FileSearch_Menu_MatchCase", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Menu_MatchWholeWord {
+            get {
+                return ResourceManager.GetString("FileSearch_Menu_MatchWholeWord", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Menu_MatchPath {
+            get {
+                return ResourceManager.GetString("FileSearch_Menu_MatchPath", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Menu_EnableRegex {
+            get {
+                return ResourceManager.GetString("FileSearch_Menu_EnableRegex", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Menu_Index {
+            get {
+                return ResourceManager.GetString("FileSearch_Menu_Index", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Menu_Help {
+            get {
+                return ResourceManager.GetString("FileSearch_Menu_Help", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Menu_SearchSyntax {
+            get {
+                return ResourceManager.GetString("FileSearch_Menu_SearchSyntax", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Action_Open {
+            get {
+                return ResourceManager.GetString("FileSearch_Action_Open", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Action_OpenPath {
+            get {
+                return ResourceManager.GetString("FileSearch_Action_OpenPath", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Action_Copy {
+            get {
+                return ResourceManager.GetString("FileSearch_Action_Copy", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Action_CopyFullPath {
+            get {
+                return ResourceManager.GetString("FileSearch_Action_CopyFullPath", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Action_CopyName {
+            get {
+                return ResourceManager.GetString("FileSearch_Action_CopyName", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Action_Properties {
+            get {
+                return ResourceManager.GetString("FileSearch_Action_Properties", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Status_Objects {
+            get {
+                return ResourceManager.GetString("FileSearch_Status_Objects", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Status_Indexing {
+            get {
+                return ResourceManager.GetString("FileSearch_Status_Indexing", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Status_Index {
+            get {
+                return ResourceManager.GetString("FileSearch_Status_Index", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Mode_NtfsJournal {
+            get {
+                return ResourceManager.GetString("FileSearch_Mode_NtfsJournal", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Mode_DirectoryScan {
+            get {
+                return ResourceManager.GetString("FileSearch_Mode_DirectoryScan", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Mode_Mixed {
+            get {
+                return ResourceManager.GetString("FileSearch_Mode_Mixed", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_Status_InvalidQuery {
+            get {
+                return ResourceManager.GetString("FileSearch_Status_InvalidQuery", resourceCulture);
+            }
+        }
+
+        internal static string FileSearch_SyntaxHelp {
+            get {
+                return ResourceManager.GetString("FileSearch_SyntaxHelp", resourceCulture);
+            }
+        }
     }
 }

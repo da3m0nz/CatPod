@@ -300,4 +300,138 @@
   <data name="CustomRunner_PreviewSpeed" xml:space="preserve">
     <value>Vitesse d'aperçu :</value>
   </data>
+  <data name="Menu_FileSearch" xml:space="preserve">
+    <value>Rechercher des fichiers…</value>
+  </data>
+  <data name="Menu_RebuildFileIndex" xml:space="preserve">
+    <value>Reconstruire l’index des fichiers</value>
+  </data>
+  <data name="Menu_RestartAsAdministrator" xml:space="preserve">
+    <value>Redémarrer en tant qu’administrateur (indexation NTFS rapide)</value>
+  </data>
+  <data name="FileSearch_Title" xml:space="preserve">
+    <value>RunCat 365 - Recherche de fichiers</value>
+  </data>
+  <data name="FileSearch_Placeholder" xml:space="preserve">
+    <value>Rechercher</value>
+  </data>
+  <data name="FileSearch_Filter_All" xml:space="preserve">
+    <value>Tout</value>
+  </data>
+  <data name="FileSearch_Filter_Audio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="FileSearch_Filter_Compressed" xml:space="preserve">
+    <value>Archives</value>
+  </data>
+  <data name="FileSearch_Filter_Document" xml:space="preserve">
+    <value>Document</value>
+  </data>
+  <data name="FileSearch_Filter_Executable" xml:space="preserve">
+    <value>Exécutable</value>
+  </data>
+  <data name="FileSearch_Filter_Folder" xml:space="preserve">
+    <value>Dossier</value>
+  </data>
+  <data name="FileSearch_Filter_Picture" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="FileSearch_Filter_Video" xml:space="preserve">
+    <value>Vidéo</value>
+  </data>
+  <data name="FileSearch_Column_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="FileSearch_Column_Path" xml:space="preserve">
+    <value>Chemin</value>
+  </data>
+  <data name="FileSearch_Column_Size" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="FileSearch_Column_DateModified" xml:space="preserve">
+    <value>Date de modification</value>
+  </data>
+  <data name="FileSearch_Menu_Search" xml:space="preserve">
+    <value>&amp;Recherche</value>
+  </data>
+  <data name="FileSearch_Menu_MatchCase" xml:space="preserve">
+    <value>Respecter la casse</value>
+  </data>
+  <data name="FileSearch_Menu_MatchWholeWord" xml:space="preserve">
+    <value>Mot entier</value>
+  </data>
+  <data name="FileSearch_Menu_MatchPath" xml:space="preserve">
+    <value>Rechercher dans le chemin</value>
+  </data>
+  <data name="FileSearch_Menu_EnableRegex" xml:space="preserve">
+    <value>Activer les expressions régulières</value>
+  </data>
+  <data name="FileSearch_Menu_Index" xml:space="preserve">
+    <value>&amp;Index</value>
+  </data>
+  <data name="FileSearch_Menu_Help" xml:space="preserve">
+    <value>&amp;Aide</value>
+  </data>
+  <data name="FileSearch_Menu_SearchSyntax" xml:space="preserve">
+    <value>Syntaxe de recherche</value>
+  </data>
+  <data name="FileSearch_Action_Open" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="FileSearch_Action_OpenPath" xml:space="preserve">
+    <value>Ouvrir le chemin</value>
+  </data>
+  <data name="FileSearch_Action_Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="FileSearch_Action_CopyFullPath" xml:space="preserve">
+    <value>Copier le chemin complet</value>
+  </data>
+  <data name="FileSearch_Action_CopyName" xml:space="preserve">
+    <value>Copier le nom</value>
+  </data>
+  <data name="FileSearch_Action_Properties" xml:space="preserve">
+    <value>Propriétés</value>
+  </data>
+  <data name="FileSearch_Status_Objects" xml:space="preserve">
+    <value>{0:N0} objets</value>
+  </data>
+  <data name="FileSearch_Status_Indexing" xml:space="preserve">
+    <value>Indexation… {0:N0}</value>
+  </data>
+  <data name="FileSearch_Status_Index" xml:space="preserve">
+    <value>{0:N0} indexés ({1})</value>
+  </data>
+  <data name="FileSearch_Mode_NtfsJournal" xml:space="preserve">
+    <value>journal NTFS</value>
+  </data>
+  <data name="FileSearch_Mode_DirectoryScan" xml:space="preserve">
+    <value>analyse des dossiers</value>
+  </data>
+  <data name="FileSearch_Mode_Mixed" xml:space="preserve">
+    <value>journal NTFS + analyse des dossiers</value>
+  </data>
+  <data name="FileSearch_Status_InvalidQuery" xml:space="preserve">
+    <value>Recherche non valide : {0}</value>
+  </data>
+  <data name="FileSearch_SyntaxHelp" xml:space="preserve">
+    <value>Global hotkey: {hotkey}
+
+space	AND (all terms must match)
+|	OR
+!	NOT
+"..."	exact phrase
+* ?	wildcards (match the whole name)
+\	a term containing \ matches the full path
+
+ext:jpg;png	file extensions
+file: / folder:	files only / folders only
+path:text	match against the full path
+regex:pattern	regular expression
+case:text	case-sensitive term
+size:&gt;10mb	size (b, kb, mb, gb; empty, tiny, small, medium, large, huge, gigantic)
+dm:today	date modified (today, yesterday, thisweek, lastweek, thismonth, lastmonth, thisyear, lastyear, 2026, 2026-05, 2026-05-31; with &lt; &lt;= &gt; &gt;=)
+
+Enter: open    Ctrl+Enter: open path    Ctrl+C: copy    Ctrl+Shift+C: copy full path    Alt+Enter: properties    Esc: hide</value>
+  </data>
 </root>

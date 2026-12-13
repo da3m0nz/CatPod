@@ -22,6 +22,25 @@ namespace RunCat365
 {
     internal static class Program
     {
+        private const string ELEVATED_RESTART_ARGUMENT = "--elevated-restart";
+
+        internal static void RestartAsAdministrator()
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(Environment.ProcessPath ?? Application.ExecutablePath, ELEVATED_RESTART_ARGUMENT)
+                {
+                    UseShellExecute = true,
+                    Verb = "runas",
+                });
+                Application.Exit();
+            }
+            catch (System.ComponentModel.Win32Exception exception)
+            {
+                Console.WriteLine($"RestartAsAdministrator cancelled: {exception.Message}");
+            }
+        }
+
         [STAThread]
         static void Main()
         {
@@ -34,6 +53,17 @@ namespace RunCat365
             CultureInfo.CurrentCulture = defaultCultureInfo;
 
             using var procMutex = new Mutex(true, "_RUNCAT_MUTEX", out var result);
+            if (!result && Environment.GetCommandLineArgs().Contains(ELEVATED_RESTART_ARGUMENT))
+            {
+                try
+                {
+                    result = procMutex.WaitOne(TimeSpan.FromSeconds(15));
+                }
+                catch (AbandonedMutexException)
+                {
+                    result = true;
+                }
+            }
             if (!result) return;
 
             try
@@ -63,6 +93,9 @@ namespace RunCat365
         private readonly CustomRunnerRepository customRunnerRepository;
         private readonly LaunchAtStartupManager launchAtStartupManager;
         private readonly ContextMenuManager contextMenuManager;
+        private readonly FileIndexService fileIndexService;
+        private readonly GlobalHotkey fileSearchHotkey;
+        private FileSearchForm? fileSearchForm;
         private readonly FormsTimer fetchTimer;
         private readonly FormsTimer animateTimer;
         private Runner runner = Runner.Cat;
@@ -96,6 +129,7 @@ namespace RunCat365
             networkRepository = new NetworkRepository();
             customRunnerRepository = new CustomRunnerRepository();
             launchAtStartupManager = new LaunchAtStartupManager();
+            fileIndexService = new FileIndexService();
 
             ResolveSpeedSource();
 
@@ -119,8 +153,15 @@ namespace RunCat365
                 () => launchAtStartupManager.GetStartup(),
                 s => launchAtStartupManager.ToggleStartup(s),
                 () => OpenProjectPage(),
+                () => ShowFileSearch(),
+                () => fileIndexService.Rebuild(),
+                () => FileIndexService.IsElevated,
+                () => Program.RestartAsAdministrator(),
                 () => Application.Exit()
             );
+
+            fileSearchHotkey = new GlobalHotkey(() => ShowFileSearch());
+            fileIndexService.Start();
 
             if (customRunnerName is not null)
             {
@@ -142,6 +183,15 @@ namespace RunCat365
             fetchTimer.Start();
 
             ShowBalloonTipIfNeeded();
+        }
+
+        private void ShowFileSearch()
+        {
+            if (fileSearchForm is null || fileSearchForm.IsDisposed)
+            {
+                fileSearchForm = new FileSearchForm(fileIndexService);
+            }
+            fileSearchForm.ShowAndFocus();
         }
 
         private static Theme GetSystemTheme()
@@ -385,6 +435,11 @@ namespace RunCat365
             if (disposing)
             {
                 SystemEvents.UserPreferenceChanged -= UserPreferenceChanged;
+
+                fileSearchHotkey?.Dispose();
+                fileSearchForm?.CloseForExit();
+                fileIndexService?.SaveCache();
+                fileIndexService?.Dispose();
 
                 animateTimer?.Stop();
                 animateTimer?.Dispose();
