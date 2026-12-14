@@ -11,7 +11,9 @@ CatPod includes the following works under their own licenses:
 - Runner artwork (cat, parrot and horse frames in assets/runners and
   assets/game) from RunCat 365 by Takuto Nakamura and contributors,
   https://github.com/runcat-dev/RunCat365, licensed under the Apache License,
-  Version 2.0 (assets/runners/LICENSE-Apache-2.0).
+  Version 2.0 (assets/runners/LICENSE-Apache-2.0). The rules of the endless
+  game (src/game.rs) follow RunCat 365's Endless Game, rewritten in Rust,
+  under the same license.
 
 - Inter, by Rasmus Andersson, licensed under the SIL Open Font License 1.1
   (assets/fonts/OFL-Inter.txt).

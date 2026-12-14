@@ -62,6 +62,7 @@ Each release includes a `SHA256SUMS.txt` file. Compare it with:
 - Two more runners, a parrot and a horse, and your own: drop PNG frames into a folder and pick it from the menu.
 - Right-click the runner for CPU, GPU, memory, storage, network and temperature at a glance.
 - The runner follows the taskbar's light or dark theme.
+- An endless game in the menu: the cat runs along a road and you jump over sprouts with Space, Up or a click. Your best score is kept.
 
 ### Search
 - Finds files and folders by name across every drive as you type. A million files search in a few milliseconds.
@@ -110,6 +111,7 @@ GitHub Actions builds CatPod, runs the tests, builds the installer and installs 
 | `src/win/service.rs` | The CatPod Index service. It reads NTFS volumes for the app over a local named pipe that only signed-in users can open. |
 | `src/win/indexer.rs` | Loads the cache, replays the change journal since the last run, scans other drives and keeps the index current. |
 | `src/win/app.rs`, `ui.rs` | The tray runner, its menu and the search window, drawn with Direct2D and DirectWrite. |
+| `src/game.rs`, `src/win/game.rs` | The endless game: its rules (tested on any platform) and its window. |
 
 Settings are stored in `HKEY_CURRENT_USER\Software\YoRHa Software\CatPod`, and the index cache in `%LOCALAPPDATA%\YoRHa Software\CatPod`.
 
@@ -167,6 +169,7 @@ CatPod is free software under the [GNU General Public License v3 or later](LICEN
 - ‏دستورهای جستجو: چند کلمه، `a | b`، `!word`، `"عبارت دقیق"`، `*.pdf`، `ext:jpg;png`، `size:>10mb`، `dm:today` و `regex:`. در پنجره کلید **F1** را بزنید تا فهرست کامل را ببینید.
 - ‏صافی برای صدا، فایل فشرده، سند، برنامه، پوشه، تصویر و ویدیو؛ مرتب‌سازی، کشیدن و رها کردن، کپی فایل یا مسیر و منوی کامل راست‌کلیک ویندوز.
 - ‏نوشته‌شده با Rust، بدون نیاز به چیز دیگری و حدود ۲٫۵ مگابایت؛ در چند میلی‌ثانیه باز می‌شود و نصب‌کننده آن را بدون تأخیر هنگام ورود اجرا می‌کند.
+- ‏بازی بی‌پایان در منو: گربه در جاده می‌دود و شما با Space، کلید بالا یا کلیک از روی جوانه‌ها می‌پرید. بهترین امتیاز شما ذخیره می‌شود.
 - ‏رابط فارسی و انگلیسی، تم روشن و تیره، راست‌چین کامل و تاریخ شمسی.
 
 ### ‏ساخت از کد

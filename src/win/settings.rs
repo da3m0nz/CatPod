@@ -36,6 +36,7 @@ pub struct Settings {
     pub language: LanguageChoice,
     pub open_at_login: bool,
     pub first_run: bool,
+    pub high_score: u32,
     pub match_case: bool,
     pub whole_word: bool,
     pub match_path: bool,
@@ -58,6 +59,7 @@ impl Default for Settings {
             language: LanguageChoice::System,
             open_at_login: true,
             first_run: true,
+            high_score: 0,
             match_case: false,
             whole_word: false,
             match_path: false,
@@ -157,6 +159,7 @@ impl Settings {
         s.fahrenheit = flag("Fahrenheit", false);
         s.open_at_login = flag("OpenAtLogin", true);
         s.first_run = flag("FirstRun", true);
+        s.high_score = key.dword("HighScore").unwrap_or(0).min(999);
         s.match_case = flag("MatchCase", false);
         s.whole_word = flag("WholeWord", false);
         s.match_path = flag("MatchPath", false);
@@ -187,6 +190,7 @@ impl Settings {
         key.set_dword("Fahrenheit", self.fahrenheit as u32);
         key.set_dword("OpenAtLogin", self.open_at_login as u32);
         key.set_dword("FirstRun", self.first_run as u32);
+        key.set_dword("HighScore", self.high_score);
         key.set_dword("MatchCase", self.match_case as u32);
         key.set_dword("WholeWord", self.whole_word as u32);
         key.set_dword("MatchPath", self.match_path as u32);

@@ -66,6 +66,12 @@ strings! {
     LanguageMenu => "Language", "زبان";
     LanguageSystem => "Match system", "مطابق سیستم";
     OpenAtLogin => "Open at login", "اجرا هنگام ورود";
+    Game => "Endless game", "بازی بی‌پایان";
+    GamePress => "Press Space to play", "برای شروع Space را بزنید";
+    GameHint => "Space, Up or a click jumps over the sprouts.", "با Space، کلید بالا یا کلیک از روی جوانه‌ها بپرید.";
+    GameOver => "Game over", "بازی تمام شد";
+    GameRecord => "New best score", "رکورد تازه";
+    GameBest => "Best", "بهترین";
     RebuildIndex => "Rebuild file index", "ساخت دوبارهٔ فهرست فایل‌ها";
     About => "About CatPod", "دربارهٔ CatPod";
     Quit => "Quit CatPod", "خروج از CatPod";

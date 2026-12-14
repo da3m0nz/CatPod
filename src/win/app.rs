@@ -32,6 +32,7 @@ const HOTKEY_SEARCH: i32 = 1;
 
 const ID_SEARCH: u32 = 1;
 const ID_HELP: u32 = 2;
+const ID_GAME: u32 = 3;
 const ID_RUNNER: u32 = 100;
 const ID_RUNNERS_FOLDER: u32 = 199;
 const ID_THEME: u32 = 200;
@@ -582,6 +583,7 @@ fn build_menu(app: &App) -> HMENU {
 
         separator(menu);
         append(menu, ID_HELP, t(S::Help), false, true);
+        append(menu, ID_GAME, t(S::Game), false, true);
         append(menu, ID_REBUILD, t(S::RebuildIndex), false, true);
         append(menu, ID_ABOUT, t(S::About), false, true);
         separator(menu);
@@ -620,6 +622,7 @@ fn run_command(hwnd: HWND, command: u32) {
     match command {
         ID_SEARCH => ui::toggle(true),
         ID_HELP => ui::show_help(),
+        ID_GAME => super::game::show(),
         ID_RUNNERS_FOLDER => {
             let folder = wide(&runner::custom_folder().to_string_lossy());
             unsafe {
@@ -632,6 +635,7 @@ fn run_command(hwnd: HWND, command: u32) {
                 update_settings(|s| s.runner = key);
                 rebuild_icons();
                 ui::settings_changed();
+                super::game::settings_changed();
             }
         }
         id if (ID_THEME..ID_THEME + 3).contains(&id) => {
@@ -639,6 +643,7 @@ fn run_command(hwnd: HWND, command: u32) {
             update_settings(|s| s.theme = theme);
             apply_menu_theme(theme);
             ui::settings_changed();
+                super::game::settings_changed();
         }
         id if (ID_SOURCE..ID_SOURCE + 3).contains(&id) => {
             let source = [SpeedSource::Cpu, SpeedSource::Gpu, SpeedSource::Memory][(id - ID_SOURCE) as usize];
@@ -654,6 +659,7 @@ fn run_command(hwnd: HWND, command: u32) {
             apply_language(language);
             on_metrics();
             ui::settings_changed();
+                super::game::settings_changed();
         }
         ID_LOGIN => {
             let mut enabled = false;
@@ -742,6 +748,7 @@ extern "system" fn tray_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: L
                 let theme = settings().theme;
                 apply_menu_theme(theme);
                 ui::settings_changed();
+                super::game::settings_changed();
             }
             LRESULT(0)
         }
