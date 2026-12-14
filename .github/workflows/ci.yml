@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core tests and docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test the search core
+        run: cargo test --lib
+      - name: Persian Markdown reads right to left
+        run: python3 tools/rtl.py --check README.md docs/releases/*.md .github/*.md
+
+  windows:
+    name: Windows build and installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --locked
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DVERSION=$version" "/DEXE=..\target\release\CatPod.exe" installer\catpod.nsi
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Install, check and uninstall
+        shell: pwsh
+        run: |
+          $dir = "$env:ProgramFiles\YoRHa Software\CatPod"
+          Start-Process dist\CatPod-Windows-Setup.exe -ArgumentList '/S' -Wait
+          if (-not (Test-Path "$dir\CatPod.exe")) { throw "CatPod.exe was not installed" }
+          if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\YoRHa Software\CatPod.lnk")) { throw "Start menu shortcut missing" }
+          $service = Get-Service CatPodIndex -ErrorAction Stop
+          if ($service.Status -ne 'Running') { throw "CatPod Index service is $($service.Status)" }
+          schtasks /Query /TN "YoRHa Software\CatPod" | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Logon task missing" }
+          # The app starts, stays up and quits cleanly when stopped.
+          $app = Start-Process "$dir\CatPod.exe" -PassThru
+          Start-Sleep -Seconds 5
+          if ($app.HasExited) { throw "CatPod exited with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id
+          Start-Process "$dir\Uninstall.exe" -ArgumentList '/S' -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path "$dir\CatPod.exe") { throw "Uninstall left CatPod.exe" }
+          if (Get-Service CatPodIndex -ErrorAction SilentlyContinue) { throw "Uninstall left the service" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatPod-Windows-Setup
+          path: dist/CatPod-Windows-Setup.exe

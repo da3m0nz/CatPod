@@ -1,10 +1,8 @@
-blank_issues_enabled: true
-
+blank_issues_enabled: false
 contact_links:
-  - name: "Has your issue already been reported?"
-    url: "https://github.com/runcat-dev/RunCat365/issues?q=is%3Aissue"
-    about: "Please check the list of existing issues before opening a new one to avoid duplicates."
-
-  - name: "Read the contribution guidelines (CONTRIBUTING.md)"
-    url: "https://github.com/runcat-dev/RunCat365/blob/main/CONTRIBUTING.md"
-    about: "Check the minimum requirements before submitting."
+  - name: Installation help
+    url: https://github.com/da3m0nz/CatPod#installation-notice
+    about: Windows or macOS shows a warning when installing? Read the installation notice first.
+  - name: Report a security problem
+    url: https://github.com/da3m0nz/CatPod/security/advisories/new
+    about: Please report vulnerabilities privately.

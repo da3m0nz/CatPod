@@ -1,0 +1,20 @@
+CatPod
+Copyright (C) 2026 YoRHa Software
+
+CatPod is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See LICENSE.
+
+CatPod includes the following works under their own licenses:
+
+- Runner artwork (cat, parrot and horse frames in assets/runners and
+  assets/game) from RunCat 365 by Takuto Nakamura and contributors,
+  https://github.com/runcat-dev/RunCat365, licensed under the Apache License,
+  Version 2.0 (assets/runners/LICENSE-Apache-2.0).
+
+- Inter, by Rasmus Andersson, licensed under the SIL Open Font License 1.1
+  (assets/fonts/OFL-Inter.txt).
+
+- Vazirmatn, by Saber Rastikerdar, licensed under the SIL Open Font License 1.1
+  (assets/fonts/OFL-Vazirmatn.txt).

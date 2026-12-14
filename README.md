@@ -1,77 +1,197 @@
-# RunCat 365
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/brand/banner-dark.svg">
+    <img src=".github/brand/banner-light.svg" alt="CatPod: A tray cat that runs with your PC, and instant file search." width="100%">
+  </picture>
+</p>
 
-**A cute running cat animation on your Windows Taskbar.**
+<p align="center">
+  <a href="https://github.com/da3m0nz/CatPod/releases/latest"><img src=".github/brand/badge-download.svg" alt="Download the latest release" height="24"></a>
+  <img src=".github/brand/badge-platforms.svg" alt="Platforms" height="24">
+  <a href="https://github.com/da3m0nz"><img src=".github/brand/badge-yorha.svg" alt="Made by YoRHa Software" height="24"></a>
+</p>
 
-> [!CAUTION]
->
-> - This project is for Windows, so we do not accept inquiries about macOS version.
-> - We do not accept issues or pull requests in languages other than English.
-> - Issues that do not follow the Issue Template will be closed without question.
+<p align="center">
+  <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="#features"><b>Features</b></a> &nbsp;·&nbsp;
+  <a href="#build-from-source"><b>Build from source</b></a> &nbsp;·&nbsp;
+  <a href="#contributors"><b>Contributors</b></a> &nbsp;·&nbsp;
+  <a href="#فارسی"><b>فارسی</b></a>
+</p>
 
-[![Issues](https://img.shields.io/github/issues/runcat-dev/RunCat365)](https://github.com/runcat-dev/RunCat365/issues)
-[![Forks](https://img.shields.io/github/forks/runcat-dev/RunCat365)](https://github.com/runcat-dev/RunCat365/network/members)
-[![Stars](https://img.shields.io/github/stars/runcat-dev/RunCat365)](https://github.com/runcat-dev/RunCat365/stargazers)
-[![Top Language](https://img.shields.io/github/languages/top/runcat-dev/RunCat365)](https://github.com/runcat-dev/RunCat365/)
-[![Releases](https://img.shields.io/github/v/release/runcat-dev/RunCat365)](https://github.com/runcat-dev/RunCat365/releases)
-[![License](https://img.shields.io/github/license/runcat-dev/RunCat365)](https://github.com/runcat-dev/RunCat365/)
+CatPod puts a small cat in your Windows taskbar that runs faster as your computer works harder, and finds any file on your drives the moment you type. Press **Ctrl+Alt+Space** anywhere to search.
 
-`C#` `Win32` `.NET 9.0` `Visual Studio` `RunCat`
+<p align="center">
+  <img src="docs/screenshots/search-light.png" alt="The CatPod search window: a search field, file type filters and a list of matching files" width="820">
+</p>
 
-## Demo
+## Download
 
-<img src="./docs/images/demo.gif" width="600" height="200" alt="demo" />
-<br/>
-<img src="./docs/images/overview.png" width="600" height="600" alt="overview" />
-<br/>
-<img src="./docs/images/custom_runner.png" width="600" height="467" alt="overview" />
-<br/>
-<img src="./docs/images/endless_game.png" width="600" height="375" alt="endless game" />
+| Platform | File | Installs to |
+|---|---|---|
+| Windows 10 and 11 (64-bit) | [`CatPod-Windows-Setup.exe`](https://github.com/da3m0nz/CatPod/releases/latest/download/CatPod-Windows-Setup.exe) | `C:\Program Files\YoRHa Software\CatPod` |
 
-## Installation
+All versions are on the [Releases](https://github.com/da3m0nz/CatPod/releases) page, each with a `SHA256SUMS.txt` file.
 
-RunCat 365 is available for installation on the Microsoft Store.
+## Installation notice
 
-- Requirement: Windows 10 version 19041.0 or higher
-- Microsoft Store: https://apps.microsoft.com/detail/9nw5lpnvwfwj
-- Language:
-  - Chinese (simplified)
-  - Chinese (traditional)
-  - English (default)
-  - French
-  - German
-  - Japanese
-  - Korean
-  - Spanish
+YoRHa Software apps are free and open source. We don't buy code-signing certificates, so your operating system shows a warning the first time you run an installer. This is expected: every release is built by GitHub Actions straight from this repository.
 
-## RunCat Developers' Community
+### Windows
+1. Run `CatPod-Windows-Setup.exe`.
+2. If **"Windows protected your PC"** appears, click **More info**.
+3. Click **Run anyway**.
+4. When Windows asks **"Do you want to allow this app to make changes to your device?"**, click **Yes**. The installer needs administrator rights to put the app in `C:\Program Files\YoRHa Software`.
 
-This is a space for RunCat contributors to communicate closely regarding development and operations.
-We welcome anyone interested in contributing to RunCat.
-However, please note that this is a place for discussing features, not for submitting requests.
-For requests, please create an Issue according to the template.
+### macOS
+1. Open `CatPod-macOS.pkg`.
+2. If macOS says the installer **"cannot be opened"**, click **Done**.
+3. Open **System Settings → Privacy & Security**.
+4. Scroll down and click **Open Anyway** next to the installer's name.
+5. Confirm with your password and continue the installation.
 
-Portal: https://runcat-dev.github.io
+### Verify your download (optional)
+Each release includes a `SHA256SUMS.txt` file. Compare it with:
+- **Windows (PowerShell):** `Get-FileHash .\CatPod-Windows-Setup.exe`
+- **macOS / Linux:** `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`
+
+## Features
+
+### The runner
+- A cat runs in the notification area. It speeds up with CPU load, or with GPU or memory use if you prefer.
+- Two more runners, a parrot and a horse, and your own: drop PNG frames into a folder and pick it from the menu.
+- Right-click the runner for CPU, GPU, memory, storage, network and temperature at a glance.
+- The runner follows the taskbar's light or dark theme.
+
+### Search
+- Finds files and folders by name across every drive as you type. A million files search in a few milliseconds.
+- Reads the NTFS change journal through the small **CatPod Index** service, so the index is ready at sign-in and stays current without rescanning, and the app itself runs without administrator rights. Other drives are scanned and watched for changes.
+- Search syntax: several words, `a | b`, `!exclude`, `"exact phrase"`, wildcards (`*.pdf`), `ext:jpg;png`, `file:`, `folder:`, `size:>10mb`, `dm:today`, `regex:`. Press **F1** in the window for the full list.
+- Filters for audio, archives, documents, programs, folders, pictures and videos; match case, whole words, folder names and regular expressions.
+- Sort by name, folder, size or date. Open, show in folder, drag to other apps, copy files or paths, and the full Explorer context menu.
+- Keyboard first: Enter opens, Ctrl+Enter shows in folder, Ctrl+C copies the file, Ctrl+Shift+C copies the path, Alt+Enter shows properties.
+
+### Made to be quick
+- Written in Rust with no runtime, about 2.5 MB. It starts in a few milliseconds, and the installer opens it at sign-in with no startup delay.
+- The index is kept on disk, so after a restart results are there before the desktop finishes loading.
+- English and Persian interface, light and dark themes, high-DPI and right-to-left layouts.
+
+## Build from source
+
+CatPod is a Rust project. On Windows:
+
+```sh
+rustup target add x86_64-pc-windows-msvc
+cargo build --release
+```
+
+To cross-compile from Linux, install `mingw-w64` and build with `--target x86_64-pc-windows-gnu`. The search core is platform-independent, so its tests and benchmark run anywhere:
+
+```sh
+cargo test --lib
+cargo run --release --example bench -- /usr
+```
+
+The installer is built with [NSIS](https://nsis.sourceforge.io):
+
+```sh
+makensis -DVERSION=1.0.0 installer/catpod.nsi
+```
+
+## Builds and releases
+
+GitHub Actions builds CatPod, runs the tests, builds the installer and installs and uninstalls it on a clean Windows machine for every pull request. Publishing a version tag (`v1.0.0`) builds the release and attaches `CatPod-Windows-Setup.exe` and `SHA256SUMS.txt`, with the notes from `docs/releases/<tag>.md`.
+
+## How it works
+
+| Part | What it does |
+|---|---|
+| `src/core` | The index (names in one contiguous buffer, searched with SIMD substring search on every core), the query language, sorting and the on-disk cache. |
+| `src/win/service.rs` | The CatPod Index service. It reads NTFS volumes for the app over a local named pipe that only signed-in users can open. |
+| `src/win/indexer.rs` | Loads the cache, replays the change journal since the last run, scans other drives and keeps the index current. |
+| `src/win/app.rs`, `ui.rs` | The tray runner, its menu and the search window, drawn with Direct2D and DirectWrite. |
+
+Settings are stored in `HKEY_CURRENT_USER\Software\YoRHa Software\CatPod`, and the index cache in `%LOCALAPPDATA%\YoRHa Software\CatPod`.
+
 
 ## Contributors
 
-<a href="https://github.com/runcat-dev/RunCat365/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=runcat-dev/RunCat365" />
-</a>
+<table>
+  <tr>
+    <td align="center" width="140">
+      <a href="https://github.com/da3m0nz"><img src="https://github.com/da3m0nz.png?size=160" width="72" alt=""><br><b>Da3m0nZ</b></a><br>
+      <sub>Design · Product</sub>
+    </td>
+    <td align="center" width="140">
+      <a href="https://github.com/claude"><img src="https://github.com/claude.png?size=160" width="72" alt=""><br><b>Claude</b></a><br>
+      <sub>Engineering</sub>
+    </td>
+  </tr>
+</table>
 
-## File Search (added in this fork)
+Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
-This fork adds an instant file-name search window inspired by desktop search tools such as Everything.
-All code was written for this fork; the original RunCat365 features are unchanged.
 
-- Open it with **Ctrl+Alt+Space**, by double-clicking the tray icon, or from the tray menu.
-- Every fixed and removable drive is indexed in the background and kept up to date live.
-  - Run as administrator (tray menu → Settings → Restart as Administrator) to index NTFS drives through the USN change journal: millions of files in seconds, with real-time updates.
-  - Without administrator rights, drives are indexed by a folder scan and kept current with file system watchers.
-  - The index is cached in `%LocalAppData%\RunCat365\file_index.bin` so search is available right after start.
-- Results appear as you type: Name, Path, Size, and Date Modified, sortable by clicking a column.
-- Filters: All, Audio, Compressed, Document, Executable, Folder, Picture, Video.
-- Options: Match Case (Ctrl+I), Match Whole Word (Ctrl+B), Match Path (Ctrl+U), Regex (Ctrl+R).
-- Syntax: `a b` (AND), `a | b` (OR), `!a` (NOT), `"exact phrase"`, `*` and `?` wildcards, `ext:jpg;png`, `file:`, `folder:`, `path:`, `regex:`, `case:`, `size:>10mb`, `dm:today` / `dm:2026-05`.
-- Enter opens, Ctrl+Enter opens the containing folder, Ctrl+C copies the files, Ctrl+Shift+C copies the full paths, Alt+Enter shows properties, drag and drop to other apps, Esc hides the window.
+## License
 
-Modifications to the original source are licensed under the Apache License 2.0, same as the original project.
+CatPod is free software under the [GNU General Public License v3 or later](LICENSE). The runner artwork comes from [RunCat 365](https://github.com/runcat-dev/RunCat365) (Apache 2.0), and the Inter and Vazirmatn fonts are under the SIL Open Font License. See [NOTICE](NOTICE).
+
+## ‏فارسی
+
+<div dir="rtl">
+
+‏CatPod یک گربهٔ کوچک در نوار وظیفهٔ ویندوز است که هرچه رایانه پرکارتر باشد تندتر می‌دود، و هر فایلی را روی درایوهای شما همان لحظه که تایپ می‌کنید پیدا می‌کند. از هر جایی کلید **Ctrl+Alt+Space** را بزنید تا جستجو باز شود.
+
+### ‏دریافت
+
+| ‏سیستم‌عامل | ‏فایل | ‏محل نصب |
+|---|---|---|
+| ویندوز ۱۰ و ۱۱ (۶۴ بیتی) | [`CatPod-Windows-Setup.exe`](https://github.com/da3m0nz/CatPod/releases/latest/download/CatPod-Windows-Setup.exe) | `C:\Program Files\YoRHa Software\CatPod` |
+
+### ‏نکتهٔ نصب
+
+‏برنامه‌های YoRHa Software رایگان و متن‌باز هستند. ما گواهی پولی امضای دیجیتال نمی‌خریم؛ برای همین بار اولی که فایل نصب را اجرا می‌کنید، سیستم‌عامل هشدار می‌دهد. این طبیعی است: همهٔ نسخه‌ها را GitHub Actions مستقیماً از همین مخزن می‌سازد.
+
+- ‏**ویندوز:** اگر پیام «Windows protected your PC» آمد، روی **More info** و بعد **Run anyway** بزنید. وقتی ویندوز برای دسترسی مدیر سؤال کرد، **Yes** را بزنید.
+- ‏**مک:** اگر پیام داد که فایل نصب «cannot be opened»، روی **Done** بزنید. به **System Settings ← Privacy & Security** بروید، پایین صفحه کنار نام فایل روی **Open Anyway** بزنید و با رمز عبور تأیید کنید.
+
+‏برای اطمینان از سالم بودن فایل، آن را با `SHA256SUMS.txt` همان نسخه مقایسه کنید.
+
+### ‏امکانات
+
+- ‏گربه در ناحیهٔ اعلان‌ها می‌دود و با بار پردازنده تندتر می‌شود؛ می‌توانید به‌جای آن کارت گرافیک یا حافظه را انتخاب کنید.
+- ‏دو دوندهٔ دیگر، طوطی و اسب، و دوندهٔ دلخواه خودتان: چند تصویر PNG را در یک پوشه بگذارید و از منو انتخابش کنید.
+- ‏با راست‌کلیک روی دونده، وضعیت پردازنده، کارت گرافیک، حافظه، فضای ذخیره، شبکه و دما را می‌بینید.
+- ‏جستجوی نام فایل‌ها و پوشه‌ها در همهٔ درایوها هم‌زمان با تایپ؛ جستجو در یک میلیون فایل چند میلی‌ثانیه طول می‌کشد.
+- ‏سرویس کوچک **CatPod Index** دفتر تغییرات NTFS را می‌خواند؛ برای همین فهرست هنگام ورود آماده است، بدون پیمایش دوباره به‌روز می‌ماند و خود برنامه بدون دسترسی مدیر اجرا می‌شود.
+- ‏دستورهای جستجو: چند کلمه، `a | b`، `!word`، `"عبارت دقیق"`، `*.pdf`، `ext:jpg;png`، `size:>10mb`، `dm:today` و `regex:`. در پنجره کلید **F1** را بزنید تا فهرست کامل را ببینید.
+- ‏صافی برای صدا، فایل فشرده، سند، برنامه، پوشه، تصویر و ویدیو؛ مرتب‌سازی، کشیدن و رها کردن، کپی فایل یا مسیر و منوی کامل راست‌کلیک ویندوز.
+- ‏نوشته‌شده با Rust، بدون نیاز به چیز دیگری و حدود ۲٫۵ مگابایت؛ در چند میلی‌ثانیه باز می‌شود و نصب‌کننده آن را بدون تأخیر هنگام ورود اجرا می‌کند.
+- ‏رابط فارسی و انگلیسی، تم روشن و تیره، راست‌چین کامل و تاریخ شمسی.
+
+### ‏ساخت از کد
+
+‏پروژه با Rust نوشته شده است. در ویندوز `cargo build --release` را اجرا کنید. هستهٔ جستجو به سیستم‌عامل وابسته نیست و آزمون‌هایش با `cargo test --lib` روی هر سیستمی اجرا می‌شود.
+
+### ‏سازندگان
+
+‏طراحی و محصول: Da3m0nZ · مهندسی: Claude
+
+### ‏مجوز
+
+‏CatPod نرم‌افزار آزاد با مجوز GPL نسخهٔ ۳ یا بالاتر است. تصاویر دونده‌ها از RunCat 365 (مجوز Apache 2.0) و قلم‌های Inter و وزیرمتن با مجوز SIL Open Font License هستند.
+
+</div>
+
+
+---
+
+<p align="center">
+  <a href="https://github.com/da3m0nz">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/brand/logo-paper.svg">
+      <img src=".github/brand/logo-ink.svg" alt="YoRHa Software" height="40">
+    </picture>
+  </a>
+</p>
+<p align="center"><sub>Designed by <a href="https://github.com/da3m0nz">Da3m0nZ</a> · Built with <a href="https://github.com/claude">Claude</a> · © 2026 YoRHa Software</sub></p>
