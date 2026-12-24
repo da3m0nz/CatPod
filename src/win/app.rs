@@ -6,12 +6,13 @@ use super::metrics::{Metrics, Snapshot};
 use super::runner::{self, IconSet};
 use super::settings::{self, LanguageChoice, Settings, SpeedSource, Theme};
 use super::ui;
+use super::update::{self, State as UpdateState, WM_UPDATE};
 use super::util::{pcwstr, wide};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use windows::core::{PCSTR, PCWSTR};
+use windows::core::{w, PCSTR, PCWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Globalization::GetUserDefaultUILanguage;
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryW};
@@ -33,6 +34,7 @@ const HOTKEY_SEARCH: i32 = 1;
 const ID_SEARCH: u32 = 1;
 const ID_HELP: u32 = 2;
 const ID_GAME: u32 = 3;
+const ID_UPDATE: u32 = 4;
 const ID_RUNNER: u32 = 100;
 const ID_RUNNERS_FOLDER: u32 = 199;
 const ID_THEME: u32 = 200;
@@ -41,6 +43,7 @@ const ID_FPS: u32 = 220;
 const ID_TEMPERATURE: u32 = 230;
 const ID_LANGUAGE: u32 = 240;
 const ID_LOGIN: u32 = 250;
+const ID_CHECK_UPDATES: u32 = 260;
 const ID_REBUILD: u32 = 300;
 const ID_ABOUT: u32 = 301;
 const ID_QUIT: u32 = 302;
@@ -196,6 +199,7 @@ pub fn main(login: bool) {
     let dark_taskbar = settings::system_dark(true);
     let icons = IconSet::build(&settings.runner, size, dark_taskbar);
     let first_run = settings.first_run;
+    let check_updates = settings.check_updates;
     APP.with(|app| {
         *app.borrow_mut() = Some(App {
             hwnd,
@@ -209,6 +213,7 @@ pub fn main(login: bool) {
         })
     });
     add_tray_icon();
+    update::start(hwnd, check_updates);
     unsafe {
         SetTimer(hwnd, TIMER_RUN, 200, None);
         // The search window is built a moment after start, so the hotkey opens it instantly.
@@ -530,6 +535,14 @@ fn build_menu(app: &App) -> HMENU {
         let menu = CreatePopupMenu().unwrap_or_default();
         append(menu, ID_SEARCH, &format!("{}\tCtrl+Alt+Space", t(S::SearchFiles)), false, true);
         let _ = SetMenuDefaultItem(menu, ID_SEARCH, 0);
+        match update::state() {
+            UpdateState::Available(release) => {
+                let label = t(S::UpdateInstall).replace("{version}", &i18n::localize_digits(&release.version.to_string()));
+                append(menu, ID_UPDATE, &label, false, true);
+            }
+            UpdateState::Downloading(_) => append(menu, 0, t(S::UpdateDownloading), false, false),
+            UpdateState::Idle => {}
+        }
         separator(menu);
         for line in info_lines(&snapshot, s.fahrenheit) {
             append(menu, 0, &line, false, false);
@@ -579,6 +592,7 @@ fn build_menu(app: &App) -> HMENU {
         submenu(options, language, t(S::LanguageMenu));
         separator(options);
         append(options, ID_LOGIN, t(S::OpenAtLogin), s.open_at_login, true);
+        append(options, ID_CHECK_UPDATES, t(S::CheckUpdates), s.check_updates, true);
         submenu(menu, options, t(S::Settings));
 
         separator(menu);
@@ -623,6 +637,12 @@ fn run_command(hwnd: HWND, command: u32) {
         ID_SEARCH => ui::toggle(true),
         ID_HELP => ui::show_help(),
         ID_GAME => super::game::show(),
+        ID_UPDATE => update::download(),
+        ID_CHECK_UPDATES => {
+            let enabled = !settings().check_updates;
+            update_settings(|s| s.check_updates = enabled);
+            update::set_enabled(enabled);
+        }
         ID_RUNNERS_FOLDER => {
             let folder = wide(&runner::custom_folder().to_string_lossy());
             unsafe {
@@ -688,6 +708,34 @@ fn about(hwnd: HWND) {
     }
     unsafe {
         MessageBoxW(hwnd, pcwstr(&text), pcwstr(&title), style);
+    }
+}
+
+fn on_update(hwnd: HWND, event: usize) {
+    match event {
+        update::EVENT_FOUND => {
+            let UpdateState::Available(release) = update::state() else { return };
+            let version = release.version.to_string();
+            // Tell the user once per version; after that the menu item is enough.
+            if settings().update_notified != version {
+                let title = t(S::UpdateAvailableTitle).replace("{version}", &i18n::localize_digits(&version));
+                balloon(&title, t(S::UpdateAvailableText));
+                update_settings(|s| s.update_notified = version);
+            }
+        }
+        update::EVENT_READY => {
+            let Some(path) = update::take_ready() else { return };
+            let file = wide(&path.to_string_lossy());
+            // The installer asks for administrator rights and closes this copy itself.
+            let result = unsafe { ShellExecuteW(hwnd, w!("open"), PCWSTR(file.as_ptr()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+            if result.0 as isize > 32 {
+                quit();
+            } else {
+                update::reoffer();
+            }
+        }
+        update::EVENT_FAILED => balloon(t(S::UpdateFailedTitle), t(S::UpdateFailedText)),
+        _ => {}
     }
 }
 
@@ -758,6 +806,10 @@ extern "system" fn tray_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: L
         }
         WM_INDEX_CHANGED => {
             ui::index_changed();
+            LRESULT(0)
+        }
+        WM_UPDATE => {
+            on_update(hwnd, wparam.0);
             LRESULT(0)
         }
         WM_ENDSESSION if wparam.0 != 0 => {

@@ -45,6 +45,13 @@ strings! {
     AppName => "CatPod", "CatPod";
     SearchFiles => "Search files", "جستجوی فایل‌ها";
     SearchTitle => "Search", "جستجو";
+    UpdateInstall => "Install update {version}", "نصب نسخهٔ {version}";
+    UpdateDownloading => "Downloading update…", "در حال دریافت به‌روزرسانی…";
+    UpdateAvailableTitle => "CatPod {version} is available", "نسخهٔ {version} از CatPod آماده است";
+    UpdateAvailableText => "Choose Install update in the CatPod menu.", "از منوی CatPod گزینهٔ نصب نسخهٔ تازه را بزنید.";
+    UpdateFailedTitle => "Couldn't download the update", "به‌روزرسانی دریافت نشد";
+    UpdateFailedText => "Check your connection and try again from the menu.", "اتصال اینترنت را بررسی کنید و دوباره از منو امتحان کنید.";
+    CheckUpdates => "Check for updates", "بررسی به‌روزرسانی";
     SearchPlaceholder => "Search files", "جستجوی فایل‌ها";
     Runner => "Runner", "دونده";
     RunnerCat => "Cat", "گربه";

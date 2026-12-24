@@ -2,5 +2,6 @@
 
 pub mod core;
 pub mod game;
+pub mod update;
 #[cfg(windows)]
 pub mod win;

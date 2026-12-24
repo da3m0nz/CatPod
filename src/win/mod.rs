@@ -14,3 +14,4 @@ pub mod app;
 pub mod shell;
 pub mod ui;
 pub mod game;
+pub mod update;

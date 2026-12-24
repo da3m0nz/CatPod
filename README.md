@@ -76,6 +76,7 @@ Each release includes a `SHA256SUMS.txt` file. Compare it with:
 - Written in Rust with no runtime, about 2.5 MB. It starts in a few milliseconds, and the installer opens it at sign-in with no startup delay.
 - The index is kept on disk, so after a restart results are there before the desktop finishes loading.
 - English and Persian interface, light and dark themes, high-DPI and right-to-left layouts.
+- Updates itself: once a day it asks GitHub for the latest release and offers it in the menu. The installer is checked against the release's `SHA256SUMS.txt` before it runs. Turn it off in Settings → Check for updates.
 
 ## Build from source
 
@@ -171,6 +172,7 @@ CatPod is free software under the [GNU General Public License v3 or later](LICEN
 - ‏نوشته‌شده با Rust، بدون نیاز به چیز دیگری و حدود ۲٫۵ مگابایت؛ در چند میلی‌ثانیه باز می‌شود و نصب‌کننده آن را بدون تأخیر هنگام ورود اجرا می‌کند.
 - ‏بازی بی‌پایان در منو: گربه در جاده می‌دود و شما با Space، کلید بالا یا کلیک از روی جوانه‌ها می‌پرید. بهترین امتیاز شما ذخیره می‌شود.
 - ‏رابط فارسی و انگلیسی، تم روشن و تیره، راست‌چین کامل و تاریخ شمسی.
+- ‏به‌روزرسانی خودکار: روزی یک بار آخرین نسخه را از GitHub می‌پرسد و در منو پیشنهاد می‌دهد. فایل نصب پیش از اجرا با `SHA256SUMS.txt` همان نسخه بررسی می‌شود. از تنظیمات ← بررسی به‌روزرسانی می‌توانید خاموشش کنید.
 
 ### ‏ساخت از کد
 
