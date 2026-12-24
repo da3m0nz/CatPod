@@ -2,6 +2,8 @@
 
 pub mod core;
 pub mod game;
+pub mod icons;
+pub mod svgpath;
 pub mod update;
 #[cfg(windows)]
 pub mod win;

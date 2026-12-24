@@ -2,6 +2,7 @@
 
 use super::i18n::{self, t, Language, S};
 use super::indexer::{self, Shared, WM_INDEX_CHANGED};
+use super::menu::{self, Entry};
 use super::metrics::{Metrics, Snapshot};
 use super::runner::{self, IconSet};
 use super::settings::{self, LanguageChoice, Settings, SpeedSource, Theme};
@@ -35,19 +36,11 @@ const ID_SEARCH: u32 = 1;
 const ID_HELP: u32 = 2;
 const ID_GAME: u32 = 3;
 const ID_UPDATE: u32 = 4;
-const ID_RUNNER: u32 = 100;
-const ID_RUNNERS_FOLDER: u32 = 199;
-const ID_THEME: u32 = 200;
-const ID_SOURCE: u32 = 210;
-const ID_FPS: u32 = 220;
-const ID_TEMPERATURE: u32 = 230;
-const ID_LANGUAGE: u32 = 240;
-const ID_LOGIN: u32 = 250;
-const ID_CHECK_UPDATES: u32 = 260;
+const ID_SETTINGS: u32 = 5;
 const ID_REBUILD: u32 = 300;
 const ID_ABOUT: u32 = 301;
 const ID_QUIT: u32 = 302;
-const FPS: [u32; 4] = [10, 20, 30, 40];
+pub const FPS: [u32; 4] = [10, 20, 30, 40];
 
 pub struct Shareds {
     pub index: Arc<Shared>,
@@ -66,7 +59,6 @@ struct App {
     interval: u32,
     taskbar_created: u32,
     added: bool,
-    runners: Vec<runner::RunnerInfo>,
 }
 
 thread_local! {
@@ -190,8 +182,7 @@ pub fn main(login: bool) {
 
     let hwnd = create_tray_window();
     shared.index.hwnd.store(hwnd.0 as isize, Relaxed);
-    let speed_source = settings.speed_source;
-    shared.want_gpu.store(speed_source == SpeedSource::Gpu, Relaxed);
+    shared.want_gpu.store(needs_gpu(&settings), Relaxed);
     start_metrics(hwnd);
 
     let taskbar_created = unsafe { RegisterWindowMessageW(windows::core::w!("TaskbarCreated")) };
@@ -209,7 +200,6 @@ pub fn main(login: bool) {
             interval: 200,
             taskbar_created,
             added: false,
-            runners: runner::list(),
         })
     });
     add_tray_icon();
@@ -330,14 +320,55 @@ fn copy_into(target: &mut [u16], text: &str) {
     target[units.len()] = 0;
 }
 
+/// The tooltip: the readings chosen in Settings, one per line ("CPU: 26.8%").
 fn tooltip(app: &App) -> String {
+    use settings::tip;
     let snapshot = shared().snapshot.lock().unwrap().clone();
-    let (label, value) = match app.settings.speed_source {
-        SpeedSource::Cpu => (t(S::Cpu), snapshot.cpu.total),
-        SpeedSource::Gpu => (t(S::Gpu), snapshot.gpu.unwrap_or(0.0)),
-        SpeedSource::Memory => (t(S::Memory), snapshot.memory.load),
-    };
-    format!("{}\n{label}  {}", t(S::AppName), i18n::percent(value))
+    let chosen = app.settings.tooltip;
+    let mut lines: Vec<String> = Vec::new();
+    let mut line = |label: S, value: String| lines.push(format!("{}: {value}", t(label)));
+    if chosen & tip::CPU != 0 {
+        line(S::Cpu, i18n::percent(snapshot.cpu.total));
+    }
+    if chosen & tip::GPU != 0 {
+        if let Some(gpu) = snapshot.gpu {
+            line(S::Gpu, i18n::percent(gpu));
+        }
+    }
+    if chosen & tip::MEMORY != 0 {
+        line(S::Memory, i18n::percent(snapshot.memory.load));
+    }
+    if chosen & tip::DISK != 0 {
+        if let Some(disk) = snapshot.disk {
+            line(S::Disk, format!("{}/s", i18n::bytes(disk.read_per_second + disk.write_per_second)));
+        }
+    }
+    if chosen & tip::NETWORK != 0 {
+        if let Some(network) = snapshot.network {
+            line(S::Network, format!("↑ {}/s  ↓ {}/s", i18n::bytes(network.sent_per_second), i18n::bytes(network.received_per_second)));
+        }
+    }
+    if chosen & tip::TEMPERATURE != 0 {
+        if let Some(temperature) = snapshot.temperature {
+            line(S::Temperature, temperature_text(temperature, app.settings.fahrenheit));
+        }
+    }
+    if chosen & tip::BATTERY != 0 {
+        if let Some(battery) = snapshot.battery {
+            let state = if battery.charging { format!(" · {}", t(S::Charging)) } else if battery.plugged { format!(" · {}", t(S::PluggedIn)) } else { String::new() };
+            line(S::Battery, format!("{}{state}", i18n::percent(battery.percent)));
+        }
+    }
+    if lines.is_empty() {
+        return t(S::AppName).to_owned();
+    }
+    if i18n::is_rtl() {
+        // A right-to-left mark keeps each Persian line in order, with its number at the end.
+        for line in &mut lines {
+            line.insert(0, '\u{200F}');
+        }
+    }
+    lines.join("\n")
 }
 
 fn add_tray_icon() {
@@ -362,7 +393,7 @@ fn balloon(title: &str, text: &str) {
         let borrow = app.borrow();
         let Some(app) = borrow.as_ref() else { return };
         let mut data = notify_data(app);
-        data.uFlags = NIF_INFO;
+        data.uFlags = NIF_INFO | NIF_SHOWTIP;
         data.dwInfoFlags = NIIF_USER | NIIF_LARGE_ICON;
         data.hBalloonIcon = app.icons.icons.first().copied().unwrap_or_default();
         copy_into(&mut data.szInfoTitle, title);
@@ -382,7 +413,9 @@ fn advance_frame() {
         }
         app.frame = (app.frame + 1) % app.icons.icons.len();
         let mut data = notify_data(app);
-        data.uFlags = NIF_ICON;
+        // With NOTIFYICON_VERSION_4 every change must ask for the standard
+        // tooltip again, or Windows turns it off.
+        data.uFlags = NIF_ICON | NIF_SHOWTIP;
         data.hIcon = app.icons.icons[app.frame];
         unsafe {
             let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
@@ -425,7 +458,9 @@ fn rebuild_icons() {
         app.icons = IconSet::build(&app.settings.runner, size, settings::system_dark(true));
         app.frame = 0;
         let mut data = notify_data(app);
-        data.uFlags = NIF_ICON;
+        // With NOTIFYICON_VERSION_4 every change must ask for the standard
+        // tooltip again, or Windows turns it off.
+        data.uFlags = NIF_ICON | NIF_SHOWTIP;
         data.hIcon = app.icons.icons.first().copied().unwrap_or_default();
         unsafe {
             let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
@@ -435,87 +470,9 @@ fn rebuild_icons() {
 
 fn temperature_text(celsius: f32, fahrenheit: bool) -> String {
     if fahrenheit {
-        i18n::localize_digits(&format!("{:.0} °F", celsius * 9.0 / 5.0 + 32.0))
+        i18n::localize_digits(&format!("{:.1}°F", celsius * 9.0 / 5.0 + 32.0))
     } else {
-        i18n::localize_digits(&format!("{celsius:.0} °C"))
-    }
-}
-
-/// System information shown at the top of the menu, one line per reading.
-fn info_lines(snapshot: &Snapshot, fahrenheit: bool) -> Vec<String> {
-    let mut lines = Vec::new();
-    let cpu = &snapshot.cpu;
-    lines.push(format!(
-        "{}\t{}  ·  {} {}  ·  {} {}",
-        t(S::Cpu),
-        i18n::percent(cpu.total),
-        t(S::User),
-        i18n::percent(cpu.user),
-        t(S::Kernel),
-        i18n::percent(cpu.kernel)
-    ));
-    if let Some(gpu) = snapshot.gpu {
-        lines.push(format!("{}\t{}", t(S::Gpu), i18n::percent(gpu)));
-    }
-    let memory = &snapshot.memory;
-    lines.push(format!(
-        "{}\t{}  ·  {} / {}",
-        t(S::Memory),
-        i18n::percent(memory.load),
-        i18n::bytes(memory.used),
-        i18n::bytes(memory.total)
-    ));
-    for drive in &snapshot.drives {
-        lines.push(format!(
-            "{} {}\t{} {}  ·  {} {}",
-            t(S::Storage),
-            drive.name,
-            i18n::bytes(drive.free),
-            t(S::Free),
-            i18n::bytes(drive.total),
-            t(S::Total)
-        ));
-    }
-    if let Some(network) = &snapshot.network {
-        lines.push(format!(
-            "{}\t{} {}/s  ·  {} {}/s",
-            t(S::Network),
-            t(S::Sent),
-            i18n::bytes(network.sent_per_second),
-            t(S::Received),
-            i18n::bytes(network.received_per_second)
-        ));
-    }
-    if let Some(temperature) = snapshot.temperature {
-        lines.push(format!("{}\t{}", t(S::Temperature), temperature_text(temperature, fahrenheit)));
-    }
-    lines
-}
-
-fn append(menu: HMENU, id: u32, text: &str, checked: bool, enabled: bool) {
-    let text = wide(text);
-    let mut flags = MF_STRING;
-    if checked {
-        flags |= MF_CHECKED;
-    }
-    if !enabled {
-        flags |= MF_GRAYED;
-    }
-    unsafe {
-        let _ = AppendMenuW(menu, flags, id as usize, pcwstr(&text));
-    }
-}
-
-fn separator(menu: HMENU) {
-    unsafe {
-        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-    }
-}
-
-fn submenu(menu: HMENU, child: HMENU, text: &str) {
-    let text = wide(text);
-    unsafe {
-        let _ = AppendMenuW(menu, MF_POPUP, child.0 as usize, pcwstr(&text));
+        i18n::localize_digits(&format!("{celsius:.1}°C"))
     }
 }
 
@@ -528,107 +485,41 @@ fn runner_label(info: &runner::RunnerInfo) -> String {
     }
 }
 
-fn build_menu(app: &App) -> HMENU {
-    let s = &app.settings;
-    let snapshot = shared().snapshot.lock().unwrap().clone();
-    unsafe {
-        let menu = CreatePopupMenu().unwrap_or_default();
-        append(menu, ID_SEARCH, &format!("{}\tCtrl+Alt+Space", t(S::SearchFiles)), false, true);
-        let _ = SetMenuDefaultItem(menu, ID_SEARCH, 0);
-        match update::state() {
-            UpdateState::Available(release) => {
-                let label = t(S::UpdateInstall).replace("{version}", &i18n::localize_digits(&release.version.to_string()));
-                append(menu, ID_UPDATE, &label, false, true);
-            }
-            UpdateState::Downloading(_) => append(menu, 0, t(S::UpdateDownloading), false, false),
-            UpdateState::Idle => {}
-        }
-        separator(menu);
-        for line in info_lines(&snapshot, s.fahrenheit) {
-            append(menu, 0, &line, false, false);
-        }
-        separator(menu);
-
-        let runners = CreatePopupMenu().unwrap_or_default();
-        for (i, info) in app.runners.iter().enumerate() {
-            append(runners, ID_RUNNER + i as u32, &runner_label(info), info.key == s.runner, true);
-        }
-        separator(runners);
-        append(runners, ID_RUNNERS_FOLDER, t(S::OpenRunnersFolder), false, true);
-        submenu(menu, runners, t(S::Runner));
-
-        let options = CreatePopupMenu().unwrap_or_default();
-        let theme = CreatePopupMenu().unwrap_or_default();
-        for (i, (value, label)) in [(Theme::System, S::ThemeSystem), (Theme::Light, S::ThemeLight), (Theme::Dark, S::ThemeDark)].iter().enumerate() {
-            append(theme, ID_THEME + i as u32, t(*label), s.theme == *value, true);
-        }
-        submenu(options, theme, t(S::Theme));
-        let source = CreatePopupMenu().unwrap_or_default();
-        for (i, (value, label)) in [(SpeedSource::Cpu, S::SourceCpu), (SpeedSource::Gpu, S::SourceGpu), (SpeedSource::Memory, S::SourceMemory)]
-            .iter()
-            .enumerate()
-        {
-            append(source, ID_SOURCE + i as u32, t(*label), s.speed_source == *value, true);
-        }
-        submenu(options, source, t(S::SpeedSource));
-        let fps = CreatePopupMenu().unwrap_or_default();
-        for (i, value) in FPS.iter().enumerate() {
-            let label = i18n::localize_digits(&format!("{value} fps"));
-            append(fps, ID_FPS + i as u32, &label, s.max_fps == *value, true);
-        }
-        submenu(options, fps, t(S::FrameRate));
-        let temperature = CreatePopupMenu().unwrap_or_default();
-        append(temperature, ID_TEMPERATURE, t(S::Celsius), !s.fahrenheit, true);
-        append(temperature, ID_TEMPERATURE + 1, t(S::Fahrenheit), s.fahrenheit, true);
-        submenu(options, temperature, t(S::TemperatureUnit));
-        let language = CreatePopupMenu().unwrap_or_default();
-        for (i, (value, label)) in [(LanguageChoice::System, "LanguageSystem"), (LanguageChoice::English, "English"), (LanguageChoice::Persian, "فارسی")]
-            .iter()
-            .enumerate()
-        {
-            let label = if *label == "LanguageSystem" { t(S::LanguageSystem) } else { label };
-            append(language, ID_LANGUAGE + i as u32, label, s.language == *value, true);
-        }
-        submenu(options, language, t(S::LanguageMenu));
-        separator(options);
-        append(options, ID_LOGIN, t(S::OpenAtLogin), s.open_at_login, true);
-        append(options, ID_CHECK_UPDATES, t(S::CheckUpdates), s.check_updates, true);
-        submenu(menu, options, t(S::Settings));
-
-        separator(menu);
-        append(menu, ID_HELP, t(S::Help), false, true);
-        append(menu, ID_GAME, t(S::Game), false, true);
-        append(menu, ID_REBUILD, t(S::RebuildIndex), false, true);
-        append(menu, ID_ABOUT, t(S::About), false, true);
-        separator(menu);
-        append(menu, ID_QUIT, t(S::Quit), false, true);
-        menu
-    }
+/// The runners to choose from, with their names in the interface language.
+pub fn runners() -> Vec<(String, String)> {
+    runner::list().iter().map(|info| (info.key.clone(), runner_label(info))).collect()
 }
 
 fn show_menu(hwnd: HWND) {
     shared().want_slow.store(true, Relaxed);
-    let menu = APP.with(|app| {
-        let mut borrow = app.borrow_mut();
-        let app = borrow.as_mut()?;
-        app.runners = runner::list();
-        Some(build_menu(app))
-    });
-    let Some(menu) = menu else { return };
-    let mut cursor = POINT::default();
-    unsafe {
-        let _ = GetCursorPos(&mut cursor);
-        let _ = SetForegroundWindow(hwnd);
-        let mut flags = TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY;
-        if i18n::is_rtl() {
-            flags |= TPM_LAYOUTRTL | TPM_RIGHTALIGN;
+    let s = settings();
+    let snapshot = shared().snapshot.lock().unwrap().clone();
+    let item = |id: u32, label: &str| Entry::Item { id, label: label.to_owned(), shortcut: None, danger: false };
+    let mut entries = vec![
+        Entry::Panel,
+        Entry::Separator,
+        Entry::Item { id: ID_SEARCH, label: t(S::SearchFiles).to_owned(), shortcut: Some("Ctrl+Alt+Space".into()), danger: false },
+    ];
+    match update::state() {
+        UpdateState::Available(release) => {
+            entries.push(item(ID_UPDATE, &t(S::UpdateInstall).replace("{version}", &i18n::localize_digits(&release.version.to_string()))));
         }
-        let command = TrackPopupMenuEx(menu, flags.0, cursor.x, cursor.y, hwnd, None).0 as u32;
-        let _ = PostMessageW(hwnd, WM_NULL, WPARAM(0), LPARAM(0));
-        let _ = DestroyMenu(menu);
-        if command != 0 {
-            run_command(hwnd, command);
-        }
+        UpdateState::Downloading(_) => entries.push(item(0, t(S::UpdateDownloading))),
+        UpdateState::Idle => {}
+    }
+    entries.extend([
+        Entry::Separator,
+        item(ID_SETTINGS, t(S::SettingsMenu)),
+        item(ID_HELP, t(S::Help)),
+        item(ID_GAME, t(S::Game)),
+        item(ID_REBUILD, t(S::RebuildIndex)),
+        item(ID_ABOUT, t(S::About)),
+        Entry::Separator,
+        Entry::Item { id: ID_QUIT, label: t(S::Quit).to_owned(), shortcut: None, danger: true },
+    ]);
+    let command = menu::track(hwnd, entries, &snapshot, s.fahrenheit, dark_ui(s.theme));
+    if command != 0 {
+        run_command(hwnd, command);
     }
 }
 
@@ -638,64 +529,94 @@ fn run_command(hwnd: HWND, command: u32) {
         ID_HELP => ui::show_help(),
         ID_GAME => super::game::show(),
         ID_UPDATE => update::download(),
-        ID_CHECK_UPDATES => {
-            let enabled = !settings().check_updates;
-            update_settings(|s| s.check_updates = enabled);
-            update::set_enabled(enabled);
-        }
-        ID_RUNNERS_FOLDER => {
-            let folder = wide(&runner::custom_folder().to_string_lossy());
-            unsafe {
-                ShellExecuteW(hwnd, windows::core::w!("open"), pcwstr(&folder), None, None, SW_SHOWNORMAL);
-            }
-        }
-        id if (ID_RUNNER..ID_RUNNERS_FOLDER).contains(&id) => {
-            let key = APP.with(|app| app.borrow().as_ref().and_then(|a| a.runners.get((id - ID_RUNNER) as usize).map(|r| r.key.clone())));
-            if let Some(key) = key {
-                update_settings(|s| s.runner = key);
-                rebuild_icons();
-                ui::settings_changed();
-                super::game::settings_changed();
-            }
-        }
-        id if (ID_THEME..ID_THEME + 3).contains(&id) => {
-            let theme = [Theme::System, Theme::Light, Theme::Dark][(id - ID_THEME) as usize];
-            update_settings(|s| s.theme = theme);
-            apply_menu_theme(theme);
-            ui::settings_changed();
-                super::game::settings_changed();
-        }
-        id if (ID_SOURCE..ID_SOURCE + 3).contains(&id) => {
-            let source = [SpeedSource::Cpu, SpeedSource::Gpu, SpeedSource::Memory][(id - ID_SOURCE) as usize];
-            shared().want_gpu.store(source == SpeedSource::Gpu, Relaxed);
-            update_settings(|s| s.speed_source = source);
-            on_metrics();
-        }
-        id if (ID_FPS..ID_FPS + 4).contains(&id) => update_settings(|s| s.max_fps = FPS[(id - ID_FPS) as usize]),
-        id if (ID_TEMPERATURE..ID_TEMPERATURE + 2).contains(&id) => update_settings(|s| s.fahrenheit = id == ID_TEMPERATURE + 1),
-        id if (ID_LANGUAGE..ID_LANGUAGE + 3).contains(&id) => {
-            let language = [LanguageChoice::System, LanguageChoice::English, LanguageChoice::Persian][(id - ID_LANGUAGE) as usize];
-            update_settings(|s| s.language = language);
-            apply_language(language);
-            on_metrics();
-            ui::settings_changed();
-                super::game::settings_changed();
-        }
-        ID_LOGIN => {
-            let mut enabled = false;
-            update_settings(|s| {
-                s.open_at_login = !s.open_at_login;
-                enabled = s.open_at_login;
-            });
-            if !installed_with_logon_task() {
-                settings::set_run_key(enabled);
-            }
-        }
+        ID_SETTINGS => super::settings_window::show(),
         ID_REBUILD => shared().index.request_rebuild(),
         ID_ABOUT => about(hwnd),
         ID_QUIT => quit(),
         _ => {}
     }
+}
+
+/// Tells every open window that a setting changed.
+fn refresh_windows() {
+    ui::settings_changed();
+    super::game::settings_changed();
+    super::settings_window::settings_changed();
+}
+
+pub fn set_runner(key: String) {
+    update_settings(|s| s.runner = key);
+    rebuild_icons();
+    refresh_windows();
+}
+
+pub fn open_runners_folder() {
+    let folder = wide(&runner::custom_folder().to_string_lossy());
+    unsafe {
+        ShellExecuteW(None, w!("open"), pcwstr(&folder), None, None, SW_SHOWNORMAL);
+    }
+}
+
+pub fn set_theme(theme: Theme) {
+    update_settings(|s| s.theme = theme);
+    apply_menu_theme(theme);
+    refresh_windows();
+}
+
+/// Whether the GPU reading is needed: for the runner's speed or the tooltip.
+fn needs_gpu(s: &Settings) -> bool {
+    s.speed_source == SpeedSource::Gpu || s.tooltip & settings::tip::GPU != 0
+}
+
+pub fn set_speed_source(source: SpeedSource) {
+    update_settings(|s| s.speed_source = source);
+    shared().want_gpu.store(needs_gpu(&settings()), Relaxed);
+    on_metrics();
+    refresh_windows();
+}
+
+pub fn set_max_fps(fps: u32) {
+    update_settings(|s| s.max_fps = fps);
+    refresh_windows();
+}
+
+pub fn set_fahrenheit(fahrenheit: bool) {
+    update_settings(|s| s.fahrenheit = fahrenheit);
+    on_metrics();
+    refresh_windows();
+}
+
+pub fn set_language(language: LanguageChoice) {
+    update_settings(|s| s.language = language);
+    apply_language(language);
+    on_metrics();
+    refresh_windows();
+}
+
+pub fn set_open_at_login(enabled: bool) {
+    update_settings(|s| s.open_at_login = enabled);
+    if !installed_with_logon_task() {
+        settings::set_run_key(enabled);
+    }
+    refresh_windows();
+}
+
+pub fn set_check_updates(enabled: bool) {
+    update_settings(|s| s.check_updates = enabled);
+    update::set_enabled(enabled);
+    refresh_windows();
+}
+
+/// Shows or hides one reading in the tray icon's tooltip.
+pub fn set_tooltip_item(item: u32, on: bool) {
+    update_settings(|s| s.tooltip = if on { s.tooltip | item } else { s.tooltip & !item });
+    shared().want_gpu.store(needs_gpu(&settings()), Relaxed);
+    on_metrics();
+    refresh_windows();
+}
+
+pub fn rebuild_index() {
+    shared().index.request_rebuild();
 }
 
 fn about(hwnd: HWND) {
@@ -755,6 +676,8 @@ pub fn quit() {
 
 extern "system" fn tray_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match message {
+        WM_MEASUREITEM if menu::measure(lparam) => return LRESULT(1),
+        WM_DRAWITEM if menu::draw(lparam) => return LRESULT(1),
         WM_TIMER => {
             match wparam.0 {
                 TIMER_RUN => advance_frame(),
@@ -773,7 +696,10 @@ extern "system" fn tray_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: L
         WM_TRAY => {
             // NOTIFYICON_VERSION_4: the event is in the low word of lparam.
             match (lparam.0 & 0xFFFF) as u32 {
-                WM_LBUTTONUP | 0x400 | 0x401 => ui::toggle(false),
+                // One click sends both WM_LBUTTONUP and NIN_SELECT; answering both
+                // opened the search window and closed it again. Only NIN_SELECT
+                // (click) and NIN_KEYSELECT (keyboard) are handled.
+                0x400 | 0x401 => ui::toggle(false),
                 WM_CONTEXTMENU => show_menu(hwnd),
                 _ => {}
             }

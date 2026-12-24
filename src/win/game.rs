@@ -2,6 +2,7 @@
 //! The rules live in `crate::game`; this file only shows them.
 
 use super::app;
+use super::chrome::{self, Button};
 use super::gfx::{self, rect, Canvas, Color, Face, Graphics, Palette};
 use super::i18n::{self, t, S};
 use super::runner::{self, Image};
@@ -14,7 +15,8 @@ use windows::Win32::Graphics::DirectWrite::*;
 use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForWindow};
+use windows::Win32::UI::Controls::WM_MOUSELEAVE;
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -25,6 +27,9 @@ const HEIGHT: f32 = 264.0;
 const ROAD_TOP: f32 = 208.0;
 const CAT_LEFT: f32 = 120.0;
 const CAT_TOP: f32 = 138.0;
+/// The window's own head: the title and the round buttons, above the road.
+const HEAD: f32 = 64.0;
+const BUTTONS: [Button; 2] = [Button::Close, Button::Minimize];
 
 const RUNNING: [&[u8]; 5] = [
     include_bytes!("../../assets/game/cat_running_0.png"),
@@ -75,6 +80,8 @@ struct Window {
     game: Game,
     saved_best: u32,
     scale: f32,
+    hover: Option<Button>,
+    pressed: Option<Button>,
 }
 
 thread_local! {
@@ -112,6 +119,8 @@ pub fn show() {
         };
         RegisterClassExW(&wc);
         let title = wide(t(S::Game));
+        // Normal styles (so Windows still minimizes and animates it); the
+        // caption itself is removed in WM_NCCALCSIZE.
         let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
         let Ok(hwnd) = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
@@ -140,7 +149,10 @@ pub fn show() {
             game: Game::new(settings.high_score, seed),
             saved_best: settings.high_score,
             scale: GetDpiForWindow(hwnd).max(96) as f32 / 96.0,
+            hover: None,
+            pressed: None,
         };
+        chrome::setup(hwnd);
         WINDOW.with(|w| *w.borrow_mut() = Some(window));
         with(|w| {
             w.apply_theme();
@@ -178,11 +190,8 @@ impl Window {
     /// Sizes the window so its client area is 600 × 264 DIPs, centred on its monitor.
     fn fit(&self) {
         unsafe {
-            let dpi = (self.scale * 96.0) as u32;
-            let mut r = RECT { left: 0, top: 0, right: (WIDTH * self.scale) as i32, bottom: (HEIGHT * self.scale) as i32 };
-            let style = WINDOW_STYLE(GetWindowLongW(self.hwnd, GWL_STYLE) as u32);
-            let _ = AdjustWindowRectExForDpi(&mut r, style, false, WINDOW_EX_STYLE::default(), dpi);
-            let (w, h) = (r.right - r.left, r.bottom - r.top);
+            // Frameless: the window is all client area.
+            let (w, h) = ((WIDTH * self.scale) as i32, ((HEAD + HEIGHT) * self.scale) as i32);
             let monitor = MonitorFromWindow(self.hwnd, MONITOR_DEFAULTTONEAREST);
             let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
             let _ = GetMonitorInfoW(monitor, &mut info);
@@ -191,6 +200,19 @@ impl Window {
             let y = work.top + (work.bottom - work.top - h) / 2;
             let _ = SetWindowPos(self.hwnd, None, x, y, w, h, SWP_NOZORDER);
         }
+    }
+
+    /// The round buttons, mirrored for right-to-left layouts.
+    fn button_rects(&self) -> Vec<(Button, windows::Win32::Graphics::Direct2D::Common::D2D_RECT_F)> {
+        let rtl = i18n::is_rtl();
+        chrome::button_rects(&BUTTONS, WIDTH, 20.0, HEAD / 2.0 + 4.0)
+            .into_iter()
+            .map(|(b, r)| (b, if rtl { rect(WIDTH - r.right, r.top, WIDTH - r.left, r.bottom) } else { r }))
+            .collect()
+    }
+
+    fn button_at(&self, x: f32, y: f32) -> Option<Button> {
+        self.button_rects().into_iter().find(|(_, r)| x >= r.left && x < r.right && y >= r.top && y < r.bottom).map(|(b, _)| b)
     }
 
     fn tick(&mut self) {
@@ -233,6 +255,17 @@ impl Window {
         }
         let p = self.palette;
         canvas.clear(p.background);
+        self.draw_head(&canvas);
+        unsafe {
+            canvas.target.SetTransform(&windows::Foundation::Numerics::Matrix3x2 {
+                M11: self.scale,
+                M12: 0.0,
+                M21: 0.0,
+                M22: self.scale,
+                M31: 0.0,
+                M32: HEAD * self.scale,
+            });
+        }
         for (i, road) in self.game.roads.iter().take(ROAD_TILES).enumerate() {
             let index = match road {
                 Road::Flat => 0,
@@ -257,6 +290,18 @@ impl Window {
             self.draw_message(&canvas);
         }
         canvas.end();
+    }
+
+    fn draw_head(&self, canvas: &Canvas) {
+        let p = self.palette;
+        let rtl = i18n::is_rtl();
+        if let Some(format) = self.graphics.format(20.0, Face::Semibold, rtl) {
+            canvas.text_side(t(S::Game), &format, rect(24.0, 20.0, WIDTH - 24.0, HEAD + 4.0), p.text, rtl, rtl);
+        }
+        for (button, r) in self.button_rects() {
+            let hovered = self.hover == Some(button);
+            chrome::draw_button(canvas, &p, button, r, hovered, hovered && self.pressed == Some(button), false);
+        }
     }
 
     fn draw_score(&self, canvas: &Canvas) {
@@ -297,7 +342,17 @@ impl Window {
     }
 }
 
+fn mouse(lparam: LPARAM, scale: f32) -> (f32, f32) {
+    ((lparam.0 & 0xFFFF) as i16 as f32 / scale, ((lparam.0 >> 16) & 0xFFFF) as i16 as f32 / scale)
+}
+
 extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    let caption = |x: f32, y: f32| {
+        WINDOW.with(|cell| cell.try_borrow().ok().and_then(|w| w.as_ref().map(|w| y < HEAD && w.button_at(x, y).is_none()))).unwrap_or(false)
+    };
+    if let Some(result) = chrome::handle(hwnd, message, wparam, lparam, false, caption) {
+        return result;
+    }
     unsafe {
         match message {
             WM_PAINT => {
@@ -326,9 +381,50 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam:
                 LRESULT(0)
             }
             WM_GETDLGCODE => LRESULT(DLGC_WANTALLKEYS as isize),
+            WM_MOUSEMOVE => {
+                with(|w| {
+                    let (x, y) = mouse(lparam, w.scale);
+                    let hover = w.button_at(x, y);
+                    if hover != w.hover {
+                        w.hover = hover;
+                        let _ = InvalidateRect(hwnd, None, false);
+                    }
+                    let mut track = TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: hwnd, dwHoverTime: 0 };
+                    let _ = TrackMouseEvent(&mut track);
+                });
+                LRESULT(0)
+            }
+            WM_MOUSELEAVE => {
+                with(|w| {
+                    w.hover = None;
+                    let _ = InvalidateRect(hwnd, None, false);
+                });
+                LRESULT(0)
+            }
             WM_LBUTTONDOWN => {
                 let _ = SetFocus(hwnd);
-                with(|w| w.press());
+                with(|w| {
+                    let (x, y) = mouse(lparam, w.scale);
+                    match w.button_at(x, y) {
+                        Some(button) => w.pressed = Some(button),
+                        None if y >= HEAD => w.press(),
+                        None => {}
+                    }
+                });
+                LRESULT(0)
+            }
+            WM_LBUTTONUP => {
+                let click = with(|w| {
+                    let (x, y) = mouse(lparam, w.scale);
+                    let pressed = w.pressed.take();
+                    (pressed.is_some() && pressed == w.button_at(x, y)).then_some(pressed).flatten()
+                })
+                .flatten();
+                if let Some(button) = click {
+                    chrome::press(hwnd, button, || {
+                        let _ = DestroyWindow(hwnd);
+                    });
+                }
                 LRESULT(0)
             }
             WM_DPICHANGED => {

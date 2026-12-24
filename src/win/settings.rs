@@ -26,6 +26,19 @@ pub enum LanguageChoice {
     Persian,
 }
 
+/// What the tray icon's tooltip shows, as bits of `Settings::tooltip`.
+pub mod tip {
+    pub const CPU: u32 = 1;
+    pub const GPU: u32 = 2;
+    pub const MEMORY: u32 = 4;
+    pub const DISK: u32 = 8;
+    pub const NETWORK: u32 = 16;
+    pub const TEMPERATURE: u32 = 32;
+    pub const BATTERY: u32 = 64;
+    pub const ALL: [u32; 7] = [CPU, GPU, MEMORY, DISK, NETWORK, TEMPERATURE, BATTERY];
+    pub const DEFAULT: u32 = CPU | TEMPERATURE;
+}
+
 #[derive(Clone, Debug)]
 pub struct Settings {
     pub runner: String,
@@ -39,6 +52,8 @@ pub struct Settings {
     pub high_score: u32,
     /// Check GitHub once a day for a new version.
     pub check_updates: bool,
+    /// Readings in the tray tooltip (`tip` bits).
+    pub tooltip: u32,
     /// The newest version the user was already told about.
     pub update_notified: String,
     pub match_case: bool,
@@ -65,6 +80,7 @@ impl Default for Settings {
             first_run: true,
             high_score: 0,
             check_updates: true,
+            tooltip: tip::DEFAULT,
             update_notified: String::new(),
             match_case: false,
             whole_word: false,
@@ -167,6 +183,7 @@ impl Settings {
         s.first_run = flag("FirstRun", true);
         s.high_score = key.dword("HighScore").unwrap_or(0).min(999);
         s.check_updates = flag("CheckUpdates", true);
+        s.tooltip = key.dword("Tooltip").map_or(tip::DEFAULT, |v| v & 127);
         s.update_notified = key.string("UpdateNotified").unwrap_or_default();
         s.match_case = flag("MatchCase", false);
         s.whole_word = flag("WholeWord", false);
@@ -200,6 +217,7 @@ impl Settings {
         key.set_dword("FirstRun", self.first_run as u32);
         key.set_dword("HighScore", self.high_score);
         key.set_dword("CheckUpdates", self.check_updates as u32);
+        key.set_dword("Tooltip", self.tooltip);
         key.set_string("UpdateNotified", &self.update_notified);
         key.set_dword("MatchCase", self.match_case as u32);
         key.set_dword("WholeWord", self.whole_word as u32);

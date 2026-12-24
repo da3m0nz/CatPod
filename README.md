@@ -59,8 +59,9 @@ Each release includes a `SHA256SUMS.txt` file. Compare it with:
 
 ### The runner
 - A cat runs in the notification area. It speeds up with CPU load, or with GPU or memory use if you prefer.
-- Two more runners, a parrot and a horse, and your own: drop PNG frames into a folder and pick it from the menu.
-- Right-click the runner for CPU, GPU, memory, storage, network and temperature at a glance.
+- Two more runners, a parrot and a horse, and your own: drop PNG frames into a folder and pick it in Settings.
+- Point at the runner for a tooltip with the readings you choose (CPU and temperature to start). Click it to open search.
+- Right-click it for a menu with bars for CPU, GPU, memory, every drive and battery, plus disk and network rates, temperature and uptime.
 - The runner follows the taskbar's light or dark theme.
 - An endless game in the menu: the cat runs along a road and you jump over sprouts with Space, Up or a click. Your best score is kept.
 
@@ -75,7 +76,8 @@ Each release includes a `SHA256SUMS.txt` file. Compare it with:
 ### Made to be quick
 - Written in Rust with no runtime, about 2.5 MB. It starts in a few milliseconds, and the installer opens it at sign-in with no startup delay.
 - The index is kept on disk, so after a restart results are there before the desktop finishes loading.
-- English and Persian interface, light and dark themes, high-DPI and right-to-left layouts.
+- English and Persian interface set in Vazirmatn, light and dark themes, high-DPI and right-to-left layouts.
+- Frameless windows with round buttons and a Settings window with tabs, in the same style as the other YoRHa Software apps. Every control works from the keyboard.
 - Updates itself: once a day it asks GitHub for the latest release and offers it in the menu. The installer is checked against the release's `SHA256SUMS.txt` before it runs. Turn it off in Settings → Check for updates.
 
 ## Build from source
@@ -111,7 +113,7 @@ GitHub Actions builds CatPod, runs the tests, builds the installer and installs 
 | `src/core` | The index (names in one contiguous buffer, searched with SIMD substring search on every core), the query language, sorting and the on-disk cache. |
 | `src/win/service.rs` | The CatPod Index service. It reads NTFS volumes for the app over a local named pipe that only signed-in users can open. |
 | `src/win/indexer.rs` | Loads the cache, replays the change journal since the last run, scans other drives and keeps the index current. |
-| `src/win/app.rs`, `ui.rs` | The tray runner, its menu and the search window, drawn with Direct2D and DirectWrite. |
+| `src/win/app.rs`, `menu.rs`, `ui.rs`, `settings_window.rs` | The tray runner, its menu, the search window and the Settings window, drawn with Direct2D and DirectWrite. |
 | `src/game.rs`, `src/win/game.rs` | The endless game: its rules (tested on any platform) and its window. |
 
 Settings are stored in `HKEY_CURRENT_USER\Software\YoRHa Software\CatPod`, and the index cache in `%LOCALAPPDATA%\YoRHa Software\CatPod`.
@@ -137,7 +139,7 @@ Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](.github/
 
 ## License
 
-CatPod is free software under the [GNU General Public License v3 or later](LICENSE). The runner artwork comes from [RunCat 365](https://github.com/runcat-dev/RunCat365) (Apache 2.0), and the Inter and Vazirmatn fonts are under the SIL Open Font License. See [NOTICE](NOTICE).
+CatPod is free software under the [GNU General Public License v3 or later](LICENSE). The runner artwork comes from [RunCat 365](https://github.com/runcat-dev/RunCat365) (Apache 2.0), and the Vazirmatn font is under the SIL Open Font License, and the interface icons are Fluent UI System Icons (MIT). See [NOTICE](NOTICE).
 
 ## ‏فارسی
 
@@ -163,15 +165,17 @@ CatPod is free software under the [GNU General Public License v3 or later](LICEN
 ### ‏امکانات
 
 - ‏گربه در ناحیهٔ اعلان‌ها می‌دود و با بار پردازنده تندتر می‌شود؛ می‌توانید به‌جای آن کارت گرافیک یا حافظه را انتخاب کنید.
-- ‏دو دوندهٔ دیگر، طوطی و اسب، و دوندهٔ دلخواه خودتان: چند تصویر PNG را در یک پوشه بگذارید و از منو انتخابش کنید.
-- ‏با راست‌کلیک روی دونده، وضعیت پردازنده، کارت گرافیک، حافظه، فضای ذخیره، شبکه و دما را می‌بینید.
+- ‏دو دوندهٔ دیگر، طوطی و اسب، و دوندهٔ دلخواه خودتان: چند تصویر PNG را در یک پوشه بگذارید و در تنظیمات انتخابش کنید.
+- ‏با نگه داشتن نشانگر روی دونده، اطلاعاتی که خودتان انتخاب کرده‌اید نمایش داده می‌شود (در ابتدا پردازنده و دما). با کلیک روی آن جستجو باز می‌شود.
+- ‏با راست‌کلیک، منویی با نمودار پردازنده، کارت گرافیک، حافظه، همهٔ درایوها و باتری، و سرعت دیسک و شبکه، دما و مدت روشن بودن را می‌بینید.
 - ‏جستجوی نام فایل‌ها و پوشه‌ها در همهٔ درایوها هم‌زمان با تایپ؛ جستجو در یک میلیون فایل چند میلی‌ثانیه طول می‌کشد.
 - ‏سرویس کوچک **CatPod Index** دفتر تغییرات NTFS را می‌خواند؛ برای همین فهرست هنگام ورود آماده است، بدون پیمایش دوباره به‌روز می‌ماند و خود برنامه بدون دسترسی مدیر اجرا می‌شود.
 - ‏دستورهای جستجو: چند کلمه، `a | b`، `!word`، `"عبارت دقیق"`، `*.pdf`، `ext:jpg;png`، `size:>10mb`، `dm:today` و `regex:`. در پنجره کلید **F1** را بزنید تا فهرست کامل را ببینید.
 - ‏صافی برای صدا، فایل فشرده، سند، برنامه، پوشه، تصویر و ویدیو؛ مرتب‌سازی، کشیدن و رها کردن، کپی فایل یا مسیر و منوی کامل راست‌کلیک ویندوز.
 - ‏نوشته‌شده با Rust، بدون نیاز به چیز دیگری و حدود ۲٫۵ مگابایت؛ در چند میلی‌ثانیه باز می‌شود و نصب‌کننده آن را بدون تأخیر هنگام ورود اجرا می‌کند.
 - ‏بازی بی‌پایان در منو: گربه در جاده می‌دود و شما با Space، کلید بالا یا کلیک از روی جوانه‌ها می‌پرید. بهترین امتیاز شما ذخیره می‌شود.
-- ‏رابط فارسی و انگلیسی، تم روشن و تیره، راست‌چین کامل و تاریخ شمسی.
+- ‏رابط فارسی و انگلیسی با قلم وزیرمتن، تم روشن و تیره، راست‌چین کامل و تاریخ شمسی.
+- ‏پنجره‌های بدون قاب با دکمه‌های گرد و پنجرهٔ تنظیمات با زبانه‌ها، هم‌شکل بقیهٔ برنامه‌های YoRHa Software. همهٔ کنترل‌ها با صفحه‌کلید هم کار می‌کنند.
 - ‏به‌روزرسانی خودکار: روزی یک بار آخرین نسخه را از GitHub می‌پرسد و در منو پیشنهاد می‌دهد. فایل نصب پیش از اجرا با `SHA256SUMS.txt` همان نسخه بررسی می‌شود. از تنظیمات ← بررسی به‌روزرسانی می‌توانید خاموشش کنید.
 
 ### ‏ساخت از کد
@@ -184,7 +188,7 @@ CatPod is free software under the [GNU General Public License v3 or later](LICEN
 
 ### ‏مجوز
 
-‏CatPod نرم‌افزار آزاد با مجوز GPL نسخهٔ ۳ یا بالاتر است. تصاویر دونده‌ها از RunCat 365 (مجوز Apache 2.0) و قلم‌های Inter و وزیرمتن با مجوز SIL Open Font License هستند.
+‏CatPod نرم‌افزار آزاد با مجوز GPL نسخهٔ ۳ یا بالاتر است. تصاویر دونده‌ها از RunCat 365 (مجوز Apache 2.0) قلم وزیرمتن با مجوز SIL Open Font License و آیکون‌ها از Fluent UI System Icons (مجوز MIT) هستند.
 
 </div>
 

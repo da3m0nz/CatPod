@@ -15,8 +15,10 @@ CatPod includes the following works under their own licenses:
   game (src/game.rs) follow RunCat 365's Endless Game, rewritten in Rust,
   under the same license.
 
-- Inter, by Rasmus Andersson, licensed under the SIL Open Font License 1.1
-  (assets/fonts/OFL-Inter.txt).
-
 - Vazirmatn, by Saber Rastikerdar, licensed under the SIL Open Font License 1.1
   (assets/fonts/OFL-Vazirmatn.txt).
+
+- Fluent UI System Icons (@fluentui/svg-icons), Copyright (c) 2020 Microsoft
+  Corporation, licensed under the MIT License
+  (assets/icons/LICENSE-Fluent-UI-System-Icons.txt). The path data is in
+  src/icons.rs.

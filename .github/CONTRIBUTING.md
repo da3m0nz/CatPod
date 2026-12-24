@@ -26,7 +26,7 @@ GitHub Actions builds and tests every pull request on each platform before it's 
 
 ## Design
 
-CatPod follows the YoRHa Software look: a warm paper background, ink text and a single gold accent, with Inter for English and Vazirmatn for Persian. Interface text is written in plain, short sentences in both languages.
+CatPod follows the YoRHa Software look: a warm paper background, ink text and a single gold accent, with Vazirmatn for both English and Persian text inside the app. Interface text is written in plain, short sentences in both languages.
 
 ## Code of conduct
 

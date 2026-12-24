@@ -1,4 +1,5 @@
-//! System load readings for the tray: CPU, GPU, memory, storage, network and temperature.
+//! System readings for the tray: CPU, GPU, memory, storage, disk activity,
+//! network, temperature, battery and uptime.
 
 use super::util::{filetime_to_i64, pcwstr, wide};
 use windows::Win32::Foundation::FILETIME;
@@ -6,7 +7,8 @@ use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2, MIB
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDriveStringsW};
 use windows::Win32::System::Performance::*;
-use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+use windows::Win32::System::SystemInformation::{GetTickCount64, GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::Threading::GetSystemTimes;
 
 const DRIVE_FIXED: u32 = 3;
@@ -39,6 +41,22 @@ pub struct Network {
     pub received_per_second: u64,
 }
 
+#[derive(Clone, Copy, Default)]
+pub struct Disk {
+    pub read_per_second: u64,
+    pub write_per_second: u64,
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct Battery {
+    pub percent: f32,
+    /// On mains power.
+    pub plugged: bool,
+    pub charging: bool,
+    /// Time left on battery, when Windows knows it.
+    pub seconds_left: Option<u32>,
+}
+
 #[derive(Clone, Default)]
 pub struct Snapshot {
     pub cpu: Cpu,
@@ -47,6 +65,9 @@ pub struct Snapshot {
     pub drives: Vec<Drive>,
     pub network: Option<Network>,
     pub temperature: Option<f32>,
+    pub disk: Option<Disk>,
+    pub battery: Option<Battery>,
+    pub uptime_seconds: u64,
 }
 
 struct Counter {
@@ -113,7 +134,10 @@ pub struct Metrics {
     last_network: Option<(u64, u64, std::time::Instant)>,
     gpu: Option<Counter>,
     thermal: Option<Counter>,
+    disk_read: Option<Counter>,
+    disk_write: Option<Counter>,
     gpu_checked: bool,
+    disk_checked: bool,
     thermal_checked: bool,
     pub snapshot: Snapshot,
 }
@@ -125,7 +149,10 @@ impl Metrics {
             last_network: None,
             gpu: None,
             thermal: None,
+            disk_read: None,
+            disk_write: None,
             gpu_checked: false,
+            disk_checked: false,
             thermal_checked: false,
             snapshot: Snapshot::default(),
         }
@@ -142,6 +169,8 @@ impl Metrics {
             self.snapshot.gpu = self.read_gpu();
         }
         self.snapshot.memory = read_memory();
+        self.snapshot.battery = read_battery();
+        self.snapshot.uptime_seconds = unsafe { GetTickCount64() } / 1000;
     }
 
     /// Slower readings, every few seconds and only while someone can see them.
@@ -158,6 +187,20 @@ impl Metrics {
         self.snapshot.temperature = self.read_temperature();
         self.snapshot.drives = read_drives();
         self.snapshot.network = self.read_network();
+        if !self.disk_checked {
+            self.disk_checked = true;
+            self.disk_read = Counter::open("\\PhysicalDisk(*)\\Disk Read Bytes/sec");
+            self.disk_write = Counter::open("\\PhysicalDisk(*)\\Disk Write Bytes/sec");
+        }
+        self.snapshot.disk = self.read_disk();
+    }
+
+    fn read_disk(&self) -> Option<Disk> {
+        let total = |counter: &Option<Counter>| -> Option<u64> {
+            let values = counter.as_ref()?.instances()?;
+            values.iter().find(|(name, _)| name == "_Total").map(|(_, v)| v.max(0.0) as u64)
+        };
+        Some(Disk { read_per_second: total(&self.disk_read)?, write_per_second: total(&self.disk_write)? })
     }
 
     fn read_cpu(&mut self) -> Cpu {
@@ -241,6 +284,21 @@ fn read_memory() -> Memory {
         total: status.ullTotalPhys,
         used: status.ullTotalPhys - status.ullAvailPhys,
     }
+}
+
+fn read_battery() -> Option<Battery> {
+    let mut status = SYSTEM_POWER_STATUS::default();
+    unsafe { GetSystemPowerStatus(&mut status) }.ok()?;
+    // 128: no system battery; 255: unknown; percent 255: unknown.
+    if status.BatteryFlag & 128 != 0 || status.BatteryFlag == 255 || status.BatteryLifePercent > 100 {
+        return None;
+    }
+    Some(Battery {
+        percent: status.BatteryLifePercent as f32,
+        plugged: status.ACLineStatus == 1,
+        charging: status.BatteryFlag & 8 != 0,
+        seconds_left: (status.BatteryLifeTime != u32::MAX && status.ACLineStatus != 1).then_some(status.BatteryLifeTime),
+    })
 }
 
 fn read_drives() -> Vec<Drive> {

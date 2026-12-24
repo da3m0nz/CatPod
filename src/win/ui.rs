@@ -3,6 +3,7 @@
 //! everything visible is drawn with Direct2D in the YoRHa Software palette.
 
 use super::app;
+use super::chrome;
 use super::gfx::{self, rect, Canvas, Color, Face, Graphics, Palette};
 use super::i18n::{self, t, S};
 use super::indexer::{self, Mode};
@@ -52,6 +53,7 @@ const HEADER_H: f32 = 32.0;
 const ROW_H: f32 = 32.0;
 const STATUS_H: f32 = 32.0;
 const TOGGLE: f32 = 28.0;
+const WINDOW_BUTTONS: [chrome::Button; 4] = [chrome::Button::Close, chrome::Button::Maximize, chrome::Button::Minimize, chrome::Button::Settings];
 /// Where the search field starts, under the title.
 const FIELD_TOP: f32 = TOP + TITLE_H + 12.0;
 
@@ -63,6 +65,7 @@ enum Hit {
     Header(usize),
     Divider(usize),
     ShowAll,
+    Window(chrome::Button),
 }
 
 struct Request {
@@ -442,6 +445,7 @@ fn create() {
         if hwnd.0.is_null() {
             return;
         }
+        chrome::setup(hwnd);
         let worker = Worker::start();
         worker.hwnd.store(hwnd.0 as u64, Relaxed);
         let scale = GetDpiForWindow(hwnd).max(96) as f32 / 96.0;
@@ -584,8 +588,7 @@ impl Ui {
 
     fn update_edit_font(&mut self) {
         unsafe {
-            let family = if self.rtl { "Vazirmatn" } else { "Inter" };
-            let family = if self.graphics.has_brand_fonts() { family } else { "Segoe UI" };
+            let family = if self.graphics.has_brand_fonts() { gfx::FAMILY } else { "Segoe UI" };
             let face = wide(family);
             let mut name = [0u16; 32];
             name[..face.len().min(31)].copy_from_slice(&face[..face.len().min(31)]);
@@ -733,6 +736,16 @@ impl Ui {
 
     fn field_rect(&self) -> D2D_RECT_F {
         rect(PAD, FIELD_TOP, self.width - PAD, FIELD_TOP + FIELD_H)
+    }
+
+    fn window_button_rects(&self) -> Vec<(chrome::Button, D2D_RECT_F)> {
+        chrome::button_rects(&WINDOW_BUTTONS, self.width, PAD - 4.0, TOP + TITLE_H / 2.0)
+    }
+
+    /// Empty space in the page head drags the window, as a title bar would.
+    fn is_caption(&self, x: f32, y: f32) -> bool {
+        let lx = self.logical_x(x);
+        y < FIELD_TOP - 4.0 && !self.window_button_rects().iter().any(|(_, r)| lx >= r.left - 2.0 && lx < r.right + 2.0 && y >= r.top - 2.0 && y < r.bottom + 2.0)
     }
 
     fn toggle_rects(&self) -> Vec<(Hit, D2D_RECT_F)> {
@@ -886,6 +899,11 @@ impl Ui {
     fn hit_test(&self, x: f32, y: f32) -> Option<Hit> {
         let lx = self.logical_x(x);
         let inside = |r: &D2D_RECT_F| lx >= r.left && lx < r.right && y >= r.top && y < r.bottom;
+        for (button, r) in self.window_button_rects() {
+            if inside(&r) {
+                return Some(Hit::Window(button));
+            }
+        }
         for (hit, r) in self.toggle_rects() {
             if inside(&r) {
                 return Some(hit);
@@ -961,7 +979,7 @@ impl Ui {
                 }
                 self.after_change();
             }
-            Hit::Divider(_) => {}
+            Hit::Divider(_) | Hit::Window(_) => {}
         }
     }
 
@@ -1133,8 +1151,16 @@ impl Ui {
         };
         let width = self.formats.heading.as_ref().map_or(80.0, |f| self.graphics.text_width(title, f));
         // Sit on the title's baseline: the heading is 24 px, the count 13 px.
-        let sub_row = rect(PAD + width + 12.0, TOP + 9.0, self.width - PAD, TOP + TITLE_H);
+        let buttons = self.window_button_rects();
+        let buttons_left = buttons.iter().map(|(_, r)| r.left).fold(self.width, f32::min);
+        let sub_row = rect(PAD + width + 12.0, TOP + 9.0, buttons_left - 12.0, TOP + TITLE_H);
         self.text(canvas, &sub, &self.formats.body, sub_row, p.muted, Align::Start);
+        let maximized = chrome::is_maximized(self.hwnd);
+        for (button, r) in buttons {
+            let hovered = self.hover == Some(Hit::Window(button));
+            let pressed = hovered && self.pressed == Some(Hit::Window(button));
+            chrome::draw_button(canvas, &p, button, self.mirror(r), hovered, pressed, maximized);
+        }
     }
 
     fn draw_field(&self, canvas: &Canvas) {
@@ -1932,6 +1958,10 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam:
     if let Some(result) = shell::handle_menu_message_filter(message, wparam, lparam) {
         return result;
     }
+    let caption = |x: f32, y: f32| UI.with(|cell| cell.try_borrow().ok().and_then(|ui| ui.as_ref().map(|ui| ui.is_caption(x, y)))).unwrap_or(false);
+    if let Some(result) = chrome::handle(hwnd, message, wparam, lparam, true, caption) {
+        return result;
+    }
     unsafe {
         match message {
             WM_PAINT => {
@@ -1943,6 +1973,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam:
             }
             WM_ERASEBKGND => LRESULT(1),
             WM_SIZE => {
+                // The maximize button changes to restore.
                 with_ui(|ui| ui.layout());
                 LRESULT(0)
             }
@@ -2110,8 +2141,13 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam:
                     (hit.is_some() && hit == pressed).then_some(hit).flatten()
                 })
                 .flatten();
-                if let Some(hit) = click {
-                    with_ui(|ui| ui.click(hit));
+                match click {
+                    // Outside `with_ui`: closing hides the window, which uses it too.
+                    Some(Hit::Window(button)) => chrome::press(hwnd, button, hide),
+                    Some(hit) => {
+                        with_ui(|ui| ui.click(hit));
+                    }
+                    None => {}
                 }
                 LRESULT(0)
             }

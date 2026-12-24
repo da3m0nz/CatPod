@@ -1,6 +1,8 @@
 //! Windows front end: tray runner, search window, indexing service.
 
+pub mod chrome;
 pub mod gfx;
+pub mod menu;
 pub mod i18n;
 pub mod indexer;
 pub mod metrics;
@@ -15,3 +17,4 @@ pub mod shell;
 pub mod ui;
 pub mod game;
 pub mod update;
+pub mod settings_window;
