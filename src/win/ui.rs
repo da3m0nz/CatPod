@@ -42,13 +42,18 @@ const MENU_COPY_PATH: u32 = 3;
 const MENU_COPY_NAME: u32 = 4;
 
 /// Layout in device-independent pixels on an 8 pt grid.
-const PAD: f32 = 16.0;
+const PAD: f32 = 24.0;
+const TOP: f32 = 20.0;
+const TITLE_H: f32 = 32.0;
 const FIELD_H: f32 = 40.0;
-const CHIP_H: f32 = 28.0;
+const FIELD_R: f32 = 12.0;
+const CHIP_H: f32 = 32.0;
 const HEADER_H: f32 = 32.0;
 const ROW_H: f32 = 32.0;
 const STATUS_H: f32 = 32.0;
 const TOGGLE: f32 = 28.0;
+/// Where the search field starts, under the title.
+const FIELD_TOP: f32 = TOP + TITLE_H + 12.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Hit {
@@ -216,6 +221,7 @@ struct Formats {
     small: Option<IDWriteTextFormat>,
     small_medium: Option<IDWriteTextFormat>,
     title: Option<IDWriteTextFormat>,
+    heading: Option<IDWriteTextFormat>,
     toggle: Option<IDWriteTextFormat>,
 }
 
@@ -230,6 +236,7 @@ impl Formats {
             small: graphics.format(12.5, Face::Regular, rtl),
             small_medium: graphics.format(12.5, Face::Medium, rtl),
             title: graphics.format(15.0, Face::Semibold, rtl),
+            heading: graphics.format(24.0, Face::Semibold, rtl),
             toggle: graphics.format(12.5, Face::Medium, false),
         }
     }
@@ -647,7 +654,7 @@ impl Ui {
             if !self.edit_brush.0.is_null() {
                 let _ = DeleteObject(self.edit_brush);
             }
-            self.edit_brush = CreateSolidBrush(COLORREF(p.solid(p.surface).colorref()));
+            self.edit_brush = CreateSolidBrush(COLORREF(p.solid(p.selected).colorref()));
             let _ = InvalidateRect(self.hwnd, None, false);
             let _ = InvalidateRect(self.list, None, false);
             let _ = InvalidateRect(self.edit, None, true);
@@ -725,13 +732,13 @@ impl Ui {
     // Geometry, in DIPs and logical (left-to-right) coordinates.
 
     fn field_rect(&self) -> D2D_RECT_F {
-        rect(PAD, PAD, self.width - PAD, PAD + FIELD_H)
+        rect(PAD, FIELD_TOP, self.width - PAD, FIELD_TOP + FIELD_H)
     }
 
     fn toggle_rects(&self) -> Vec<(Hit, D2D_RECT_F)> {
         let field = self.field_rect();
         let top = field.top + (FIELD_H - TOGGLE) / 2.0;
-        let mut x = field.right - 6.0 - TOGGLE;
+        let mut x = field.right - 8.0 - TOGGLE;
         let mut out = vec![(Hit::Help, rect(x, top, x + TOGGLE, top + TOGGLE))];
         x -= 8.0 + 1.0 + 8.0;
         for i in (0..4).rev() {
@@ -743,7 +750,7 @@ impl Ui {
     }
 
     fn chip_rects(&self) -> Vec<(usize, D2D_RECT_F)> {
-        let top = PAD + FIELD_H + 12.0;
+        let top = FIELD_TOP + FIELD_H + 12.0;
         let mut x = PAD;
         let format = if self.rtl { &self.formats.small } else { &self.formats.small };
         Filter::ALL
@@ -751,16 +758,16 @@ impl Ui {
             .enumerate()
             .map(|(i, filter)| {
                 let label = t(filter_label(*filter));
-                let width = format.as_ref().map_or(60.0, |f| self.graphics.text_width(label, f)) + 24.0;
+                let width = format.as_ref().map_or(60.0, |f| self.graphics.text_width(label, f)) + 32.0;
                 let r = rect(x, top, x + width, top + CHIP_H);
-                x += width + 6.0;
+                x += width + 8.0;
                 (i, r)
             })
             .collect()
     }
 
     fn header_top(&self) -> f32 {
-        PAD + FIELD_H + 12.0 + CHIP_H + 8.0
+        FIELD_TOP + FIELD_H + 12.0 + CHIP_H + 12.0
     }
 
     fn list_top(&self) -> f32 {
@@ -806,7 +813,7 @@ impl Ui {
             let field = self.mirror(self.field_rect());
             let toggles = self.toggle_rects();
             let first_toggle = toggles.iter().map(|(_, r)| r.left).fold(f32::MAX, f32::min);
-            let logical = rect(PAD + 40.0, PAD, first_toggle - 8.0, PAD + FIELD_H);
+            let logical = rect(PAD + 40.0, FIELD_TOP, first_toggle - 8.0, FIELD_TOP + FIELD_H);
             let edit = self.mirror(logical);
             let edit_h = 24.0;
             let _ = SetWindowPos(
@@ -856,6 +863,9 @@ impl Ui {
         };
         unsafe {
             let _ = InvalidateRect(self.hwnd, Some(&r), false);
+            // The file count in the page head changes as the index grows.
+            let head = RECT { left: 0, top: 0, right: self.pxi(self.width), bottom: self.pxi(TOP + TITLE_H) };
+            let _ = InvalidateRect(self.hwnd, Some(&head), false);
             if !self.show_list() {
                 let _ = InvalidateRect(self.hwnd, None, false);
             }
@@ -915,7 +925,7 @@ impl Ui {
         let center = self.width / 2.0;
         let top = self.list_top() + (self.list_bottom() - self.list_top()) / 2.0 + 28.0;
         let width = self.formats.body_medium.as_ref().map_or(160.0, |f| self.graphics.text_width(t(S::ShowAllTypes), f)) + 32.0;
-        Some(rect(center - width / 2.0, top, center + width / 2.0, top + 32.0))
+        Some(rect(center - width / 2.0, top, center + width / 2.0, top + 36.0))
     }
 
     fn click(&mut self, hit: Hit) {
@@ -1062,6 +1072,7 @@ impl Ui {
         }
         let p = self.palette;
         canvas.clear(p.background);
+        self.draw_title(&canvas);
         self.draw_field(&canvas);
         self.draw_chips(&canvas);
         if self.show_list() {
@@ -1108,13 +1119,31 @@ impl Ui {
         }
     }
 
+    /// Page head, as in Yorify: a large title, then a quiet count beside it.
+    fn draw_title(&self, canvas: &Canvas) {
+        let p = self.palette;
+        let row = rect(PAD, TOP, self.width - PAD, TOP + TITLE_H);
+        let title = t(S::SearchTitle);
+        self.text(canvas, title, &self.formats.heading, row, p.text, Align::Start);
+        let shared = &app::shared().index;
+        let sub = if self.error.is_none() && self.shown_generation != 0 && !self.text.is_empty() {
+            i18n::results(self.results.len())
+        } else {
+            format!("{} {}", i18n::number(shared.progress.load(Relaxed) as u64), t(S::FilesIndexed))
+        };
+        let width = self.formats.heading.as_ref().map_or(80.0, |f| self.graphics.text_width(title, f));
+        // Sit on the title's baseline: the heading is 24 px, the count 13 px.
+        let sub_row = rect(PAD + width + 12.0, TOP + 9.0, self.width - PAD, TOP + TITLE_H);
+        self.text(canvas, &sub, &self.formats.body, sub_row, p.muted, Align::Start);
+    }
+
     fn draw_field(&self, canvas: &Canvas) {
         let p = self.palette;
         let field = self.field_rect();
-        canvas.fill(self.mirror(field), 8.0, p.solid(p.surface));
+        canvas.fill(self.mirror(field), FIELD_R, p.solid(p.selected));
         let focused = unsafe { GetFocus() } == self.edit;
         if focused {
-            canvas.stroke(self.mirror(field), 8.0, p.primary.alpha(0.55), 1.0);
+            canvas.stroke(self.mirror(field), FIELD_R, p.accent, 1.5);
         }
         // Magnifier (line icon, 16 px).
         let icon = self.mirror(rect(field.left + 14.0, field.top + 12.0, field.left + 30.0, field.top + 28.0));
@@ -1132,11 +1161,11 @@ impl Ui {
                     let on = states[*i];
                     let m = self.mirror(*r);
                     if on {
-                        canvas.fill(m, 6.0, p.primary);
+                        canvas.fill(m, TOGGLE / 2.0, p.accent);
                     } else if hovered {
-                        canvas.fill(m, 6.0, p.hover);
+                        canvas.fill(m, TOGGLE / 2.0, p.hover);
                     }
-                    let color = if on { p.on_primary } else { p.muted };
+                    let color = if on { p.on_accent } else if hovered { p.text } else { p.muted };
                     if *i == 2 {
                         // Folder outline for "search in folder names".
                         let (x, y) = (m.left + 7.0, m.top + 9.0);
@@ -1153,11 +1182,11 @@ impl Ui {
                 Hit::Help => {
                     let m = self.mirror(*r);
                     if self.help {
-                        canvas.fill(m, 6.0, p.primary);
+                        canvas.fill(m, TOGGLE / 2.0, p.accent);
                     } else if hovered {
-                        canvas.fill(m, 6.0, p.hover);
+                        canvas.fill(m, TOGGLE / 2.0, p.hover);
                     }
-                    let color = if self.help { p.on_primary } else { p.muted };
+                    let color = if self.help { p.on_accent } else if hovered { p.text } else { p.muted };
                     canvas.circle(gfx::point((m.left + m.right) / 2.0, (m.top + m.bottom) / 2.0), 7.5, color, 1.4);
                     if let Some(format) = &self.formats.toggle {
                         canvas.text("?", format, m, color, DWRITE_TEXT_ALIGNMENT_CENTER);
@@ -1181,13 +1210,16 @@ impl Ui {
             let selected = filter == self.filter;
             let hovered = self.hover == Some(Hit::Chip(i));
             let m = self.mirror(r);
+            let radius = CHIP_H / 2.0;
             if selected {
-                canvas.fill(m, 8.0, p.solid(p.surface));
-                canvas.stroke(m, 8.0, p.border, 1.0);
-            } else if hovered {
-                canvas.fill(m, 8.0, p.hover);
+                canvas.fill(m, radius, p.accent);
+            } else {
+                canvas.fill(m, radius, if hovered { p.hover } else { p.selected });
+                if hovered {
+                    canvas.stroke(m, radius, p.border, 1.0);
+                }
             }
-            let (format, color) = if selected { (&self.formats.small_medium, p.text) } else { (&self.formats.small, p.muted) };
+            let (format, color) = if selected { (&self.formats.small_medium, p.on_accent) } else { (&self.formats.small_medium, p.text) };
             if let Some(format) = format {
                 canvas.text(t(filter_label(filter)), format, m, color, DWRITE_TEXT_ALIGNMENT_CENTER);
             }
@@ -1254,8 +1286,11 @@ impl Ui {
         self.text(canvas, t(S::NoResultsHint), &self.formats.body, rect(PAD, middle - 4.0, self.width - PAD, middle + 20.0), p.muted, Align::Center);
         if let Some(button) = self.show_all_rect() {
             let hovered = self.hover == Some(Hit::ShowAll);
-            canvas.fill(button, 8.0, if hovered { p.solid(p.surface) } else { p.background });
-            canvas.stroke(button, 8.0, p.border, 1.0);
+            let radius = (button.bottom - button.top) / 2.0;
+            canvas.fill(button, radius, if hovered { p.hover } else { p.selected });
+            if hovered {
+                canvas.stroke(button, radius, p.border, 1.0);
+            }
             if let Some(format) = &self.formats.body_medium {
                 canvas.text(t(S::ShowAllTypes), format, button, p.text, DWRITE_TEXT_ALIGNMENT_CENTER);
             }
@@ -1297,9 +1332,6 @@ impl Ui {
         let top = self.list_bottom();
         canvas.fill(rect(0.0, top, self.width, top + 1.0), 0.0, p.border);
         let row = rect(PAD, top, self.width - PAD, top + STATUS_H);
-        if self.error.is_none() && self.shown_generation != 0 {
-            self.text(canvas, &i18n::results(self.results.len()), &self.formats.small, row, p.muted, Align::Start);
-        }
         let shared = &app::shared().index;
         let files = shared.progress.load(Relaxed) as u64;
         let indexing = shared.indexing.load(Relaxed);
@@ -1357,14 +1389,14 @@ impl Ui {
         let row_w = self.width - self.scrollbar();
         let mirror = |r: D2D_RECT_F| if self.rtl { rect(row_w - r.right, r.top, row_w - r.left, r.bottom) } else { r };
         let _ = width;
-        let fill = rect(4.0, 1.0, row_w - 4.0, height - 1.0);
+        let fill = rect(8.0, 1.0, row_w - 8.0, height - 1.0);
         if selected {
-            canvas.fill(fill, 6.0, p.selected);
+            canvas.fill(fill, 8.0, p.selected);
         } else if self.hover_row == Some(item) {
-            canvas.fill(fill, 6.0, p.hover);
+            canvas.fill(fill, 8.0, p.hover);
         }
         if focused && unsafe { GetFocus() } == self.list {
-            canvas.stroke(fill, 6.0, p.primary.alpha(0.6), 1.0);
+            canvas.stroke(fill, 8.0, p.accent, 1.5);
         }
         let edges = self.column_edges();
         // Name, with the matched part highlighted.
@@ -1940,7 +1972,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam:
             }
             WM_CTLCOLOREDIT => {
                 let hdc = HDC(wparam.0 as _);
-                let colors = with_ui(|ui| (ui.palette.text.colorref(), ui.palette.solid(ui.palette.surface).colorref(), ui.edit_brush));
+                let colors = with_ui(|ui| (ui.palette.text.colorref(), ui.palette.solid(ui.palette.selected).colorref(), ui.edit_brush));
                 if let Some((text, background, brush)) = colors {
                     SetTextColor(hdc, COLORREF(text));
                     SetBkColor(hdc, COLORREF(background));

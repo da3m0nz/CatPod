@@ -46,12 +46,21 @@ pub struct Palette {
     pub dark: bool,
     pub background: Color,
     pub surface: Color,
+    /// Raised fields and menus (Yorify's --bg-elev).
+    pub elevated: Color,
+    /// Pointer over a control (--bg-hover).
     pub hover: Color,
+    /// Resting fill of pills and the selected row (--bg-active).
     pub selected: Color,
     pub border: Color,
     pub text: Color,
     pub muted: Color,
+    /// Gold: fills of switched-on controls, focus.
     pub accent: Color,
+    /// Gold as text (gold-deep on paper).
+    pub accent_text: Color,
+    /// Text on a gold fill.
+    pub on_accent: Color,
     pub highlight: Color,
     pub on_primary: Color,
     pub primary: Color,
@@ -60,13 +69,14 @@ pub struct Palette {
 
 pub const PAPER: u32 = 0xF2F1EC;
 pub const PAPER_MID: u32 = 0xE8E5DC;
-pub const PAPER_WARM: u32 = 0xD6D3CA;
 pub const HAIRLINE: u32 = 0xD9D6CC;
 pub const INK: u32 = 0x1F1E1C;
 pub const INK_DEEP: u32 = 0x14140F;
 pub const NIGHT_RAISED: u32 = 0x2A2925;
 pub const MUTE: u32 = 0x6E6D66;
-pub const STEEL: u32 = 0x505050;
+pub const NIGHT_BORDER: u32 = 0x34332E;
+pub const ELEVATED: u32 = 0xFBFAF7;
+pub const DUSK_TEXT: u32 = 0xC9C7BF;
 pub const GOLD: u32 = 0xE0A23B;
 pub const GOLD_TINT: u32 = 0xFAEBCD;
 pub const GOLD_DEEP: u32 = 0x886000;
@@ -74,19 +84,23 @@ pub const CORAL_DEEP: u32 = 0xB04028;
 pub const CORAL_SOFT: u32 = 0xF8A088;
 
 impl Palette {
+    /// The same roles as Yorify's stylesheet, so the apps look alike.
     pub fn new(dark: bool) -> Palette {
         if dark {
             Palette {
                 dark,
                 background: Color::hex(INK_DEEP),
-                surface: Color::hex(NIGHT_RAISED),
-                hover: Color::hex(NIGHT_RAISED).alpha(0.55),
-                selected: Color::hex(NIGHT_RAISED),
-                border: Color::hex(STEEL).alpha(0.6),
+                surface: Color::hex(INK),
+                elevated: Color::hex(INK),
+                hover: Color::hex(PAPER).alpha(0.06),
+                selected: Color::hex(PAPER).alpha(0.11),
+                border: Color::hex(NIGHT_BORDER),
                 text: Color::hex(PAPER),
-                muted: Color::hex(PAPER_WARM).alpha(0.68),
+                muted: Color::hex(DUSK_TEXT),
                 accent: Color::hex(GOLD),
-                highlight: Color::hex(GOLD_DEEP).alpha(0.7),
+                accent_text: Color::hex(GOLD),
+                on_accent: Color::hex(INK),
+                highlight: Color::hex(GOLD).alpha(0.28),
                 on_primary: Color::hex(INK),
                 primary: Color::hex(PAPER),
                 error: Color::hex(CORAL_SOFT),
@@ -96,12 +110,15 @@ impl Palette {
                 dark,
                 background: Color::hex(PAPER),
                 surface: Color::hex(PAPER_MID),
-                hover: Color::hex(PAPER_MID).alpha(0.55),
-                selected: Color::hex(PAPER_MID),
+                elevated: Color::hex(ELEVATED),
+                hover: Color::hex(INK).alpha(0.05),
+                selected: Color::hex(INK).alpha(0.09),
                 border: Color::hex(HAIRLINE),
                 text: Color::hex(INK),
                 muted: Color::hex(MUTE),
                 accent: Color::hex(GOLD),
+                accent_text: Color::hex(GOLD_DEEP),
+                on_accent: Color::hex(INK),
                 highlight: Color::hex(GOLD_TINT),
                 on_primary: Color::hex(PAPER),
                 primary: Color::hex(INK),

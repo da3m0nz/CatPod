@@ -44,6 +44,7 @@ macro_rules! strings {
 strings! {
     AppName => "CatPod", "CatPod";
     SearchFiles => "Search files", "جستجوی فایل‌ها";
+    SearchTitle => "Search", "جستجو";
     SearchPlaceholder => "Search files", "جستجوی فایل‌ها";
     Runner => "Runner", "دونده";
     RunnerCat => "Cat", "گربه";
