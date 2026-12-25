@@ -21,7 +21,7 @@ A tray cat that runs faster as the computer works harder, and instant file searc
 - Release:
   1. Bump the version in `Cargo.toml` (and `res/catpod.rc`, `res/catpod.manifest`).
   2. Write the notes in a new file, `docs/releases/vX.Y.Z.md` (start with `## CatPod X.Y.Z`), then run `rtl.py` on it.
-  3. Merge, then push the tag `vX.Y.Z`. `.github/workflows/release.yml` builds and publishes the release with `tools/catpod_release_body.sh` (the shared template); `release-notes.yml` updates a published release when its notes file changes.
+  3. Merge, then push the tag `vX.Y.Z`, or publish a release with a new tag `vX.Y.Z` on `main` from GitHub's Releases page (leave its text empty). `.github/workflows/release.yml` builds the installer and publishes the release, or fills in the one made on the website, with `tools/catpod_release_body.sh` (the shared template); `release-notes.yml` updates a published release when its notes file changes.
 - In-app updates: `src/update.rs` (tested: version compare, reading GitHub's latest-release answer, `SHA256SUMS.txt`) and `src/win/update.rs` (WinHTTP, SHA-256 with BCrypt, a check a minute after start and then daily). A newer release shows "Install Update X.Y.Z" in the tray menu; the installer is downloaded to `%TEMP%`, checked against `SHA256SUMS.txt` and run (the installer closes the app). It depends on the release file names `CatPod-Windows-Setup.exe` and `SHA256SUMS.txt`, so never rename them. Users can turn the check off (Settings → General → Check for Updates).
 
 ## YoRHa Software rules (shared by every YoRHa Software project)
