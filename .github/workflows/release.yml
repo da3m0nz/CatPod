@@ -15,6 +15,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Build
         run: cargo build --release --locked
+      - name: Install NSIS
+        # The Windows runner image no longer ships NSIS.
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Build the installer and checksums
         shell: pwsh
         run: |
