@@ -1,67 +1,43 @@
-name: Bug Report
-description: File a bug report.
-title: "[Bug]: "
-labels: ["bug"]
+name: Bug report
+description: Something doesn't work as it should.
+labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: |
-        We do not accept issues in languages other than English.
-
+      value: Thanks for taking the time to report a problem. Please search the existing issues first.
   - type: input
     id: version
     attributes:
-      label: "App version"
+      label: "CatPod version"
+      placeholder: "1.0.0"
     validations:
       required: true
-
-  - type: textarea
-    id: bug-description
+  - type: dropdown
+    id: os
     attributes:
-      label: "Describe the bug"
-      description: "A clear and concise description of what the bug is."
+      label: Operating system
+      options: ["Windows 11", "Windows 10", "Other"]
     validations:
       required: true
-
-  - type: textarea
-    id: steps-to-reproduce
+  - type: input
+    id: os-version
     attributes:
-      label: "How to reproduce"
-      description: "Steps to reproduce the bug."
-      value: |
-        1.
-        2.
-        3.
-        ...
-    validations:
-      required: true
-
+      label: Operating system version
+      placeholder: "Windows 11 24H2, macOS 15.2, Ubuntu 24.04…"
   - type: textarea
-    id: expected-behavior
+    id: what
     attributes:
-      label: "Expected behavior"
-      description: "A description of what you expected to happen."
+      label: What happened?
+      description: What you did, what you expected and what happened instead.
     validations:
       required: true
-
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open…\n2. Click…\n3. See…"
   - type: textarea
     id: screenshots
     attributes:
-      label: "Screenshots"
-      description: "If possible, attach screenshots."
-    validations:
-      required: false
-
-  - type: checkboxes
-    id: checklist
-    attributes:
-      label: "Check List"
-      options:
-        - label: "I have read the [CONTRIBUTING.md](https://github.com/runcat-dev/RunCat365/blob/main/CONTRIBUTING.md) and agree to follow it."
-          required: true
-        - label: "Uninstalled App."
-          required: true
-        - label: "Re-launched your computer."
-          required: true
-        - label: "Checked that no similar issues already exist."
-          required: true
+      label: Screenshots
+      description: Drag images here, if they help.

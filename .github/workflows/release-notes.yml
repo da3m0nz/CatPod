@@ -1,0 +1,28 @@
+name: Release notes
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/releases/*.md']
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Update published releases whose notes changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in $(git diff --name-only HEAD~1 HEAD -- 'docs/releases/*.md'); do
+            tag=$(basename "$file" .md)
+            if gh release view "$tag" >/dev/null 2>&1; then
+              tools/catpod_release_body.sh "$tag" > notes.md
+              gh release edit "$tag" --notes-file notes.md
+            fi
+          done
