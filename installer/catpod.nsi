@@ -131,6 +131,14 @@ Section "CatPod" Main
   CreateDirectory "$SMPROGRAMS\YoRHa Software"
   CreateShortcut "$SMPROGRAMS\YoRHa Software\CatPod.lnk" "$INSTDIR\CatPod.exe" "" "$INSTDIR\CatPod.exe" 0
 
+  ; "What's Using This" in Explorer's menu, for files and folders.
+  WriteRegStr HKLM "Software\Classes\*\shell\CatPod.Locks" "MUIVerb" "What's Using This"
+  WriteRegStr HKLM "Software\Classes\*\shell\CatPod.Locks" "Icon" "$INSTDIR\CatPod.exe"
+  WriteRegStr HKLM "Software\Classes\*\shell\CatPod.Locks\command" "" '"$INSTDIR\CatPod.exe" --locks "%1"'
+  WriteRegStr HKLM "Software\Classes\Directory\shell\CatPod.Locks" "MUIVerb" "What's Using This"
+  WriteRegStr HKLM "Software\Classes\Directory\shell\CatPod.Locks" "Icon" "$INSTDIR\CatPod.exe"
+  WriteRegStr HKLM "Software\Classes\Directory\shell\CatPod.Locks\command" "" '"$INSTDIR\CatPod.exe" --locks "%1"'
+
   WriteRegStr HKLM "${APP_KEY}" "InstallDir" "$INSTDIR"
   WriteRegDWORD HKLM "${APP_KEY}" "LogonTask" 1
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "${APP}"
@@ -163,6 +171,11 @@ Section "Uninstall"
   RMDir "$INSTDIR"
   RMDir "$PROGRAMFILES64\YoRHa Software"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "CatPod"
+  DeleteRegKey HKLM "Software\Classes\*\shell\CatPod.Locks"
+  DeleteRegKey HKLM "Software\Classes\Directory\shell\CatPod.Locks"
+  ; The Persian label CatPod writes for the signed-in user.
+  DeleteRegKey HKCU "Software\Classes\*\shell\CatPod.Locks"
+  DeleteRegKey HKCU "Software\Classes\Directory\shell\CatPod.Locks"
   DeleteRegKey HKLM "${APP_KEY}"
   DeleteRegKey HKLM "${UNINSTALL_KEY}"
 SectionEnd

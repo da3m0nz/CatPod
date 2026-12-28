@@ -296,3 +296,19 @@ fn system_image_list() -> Option<HIMAGELIST> {
     LIST.with(|l| l.set(list));
     Some(HIMAGELIST(list))
 }
+
+/// The system image list of small icons, for drawing icons found with `file_icon`.
+pub fn image_list() -> Option<HIMAGELIST> {
+    system_image_list()
+}
+
+/// The icon of one file (a program's own icon), as an index in the system image list.
+/// Reads the file, so call it off the UI thread for many files.
+pub fn file_icon(path: &str) -> Option<i32> {
+    let path = wide(path);
+    let mut info = SHFILEINFOW::default();
+    let ok = unsafe {
+        SHGetFileInfoW(pcwstr(&path), windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(0), Some(&mut info), std::mem::size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX | SHGFI_SMALLICON)
+    };
+    (ok != 0).then_some(info.iIcon)
+}

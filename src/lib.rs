@@ -2,6 +2,7 @@
 
 pub mod core;
 pub mod game;
+pub mod history;
 pub mod icons;
 pub mod svgpath;
 pub mod update;
