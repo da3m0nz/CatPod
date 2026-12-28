@@ -477,11 +477,10 @@ fn temperature_text(celsius: f32, fahrenheit: bool) -> String {
 }
 
 fn runner_label(info: &runner::RunnerInfo) -> String {
-    match info.key.as_str() {
-        "cat" if !info.custom => t(S::RunnerCat).to_owned(),
-        "parrot" if !info.custom => t(S::RunnerParrot).to_owned(),
-        "horse" if !info.custom => t(S::RunnerHorse).to_owned(),
-        other => other.to_owned(),
+    match runner::built_in(&info.key).filter(|_| !info.custom) {
+        Some(r) if i18n::is_rtl() => r.name_fa.to_owned(),
+        Some(r) => r.name.to_owned(),
+        None => info.key.clone(),
     }
 }
 
