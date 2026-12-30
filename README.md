@@ -76,8 +76,23 @@ Each release includes a `SHA256SUMS.txt` file. Compare it with:
 - Sort by name, folder, size or date. Open, show in folder, drag to other apps, copy files or paths, and the full Explorer context menu.
 - Keyboard first: Enter opens, Ctrl+Enter shows in folder, Ctrl+C copies the file, Ctrl+Shift+C copies the path, Alt+Enter shows properties.
 
+### Tasks
+Open **Tasks…** from the cat's menu for a closer look at what the computer is doing, and to change it. Everything is written from scratch for CatPod.
+- **Processes**: every running program with its CPU, memory and disk use, updated every two seconds. Filter by name, sort by any column, end a task or a whole process tree (it asks first when that would close more than one program, or one Windows needs).
+- **History**: CPU, memory, disk and network for the last hour, day, week or month, recorded every 15 seconds. Click the chart to see which programs were busiest at that moment. Recording takes a few hundred kilobytes a day, keeps 30 days, and can be turned off in Settings → Keep Usage History.
+- **Startup Apps**: the programs that start when you sign in (Run keys and Startup folders), turned on or off the way Windows does it, so nothing is deleted.
+- **Services**: start, stop and restart services, and choose how they start (automatic, delayed, manual or disabled).
+- **Connections**: every TCP and UDP connection and listening port with the program behind it. Type a port such as `:443` to find it, or close a connection.
+- **File Locks**: drop a file or folder on the window, choose one, or pick **What's Using This** in Explorer or the search results, and see which programs have it open. End them from the list.
+
+Changes that need administrator rights ask for them only when needed, through the usual Windows prompt.
+
+<img src="docs/screenshots/tasks.png" alt="The Tasks window with the Processes page open" width="640">
+
+<img src="docs/screenshots/history.png" alt="The History page: a CPU chart for the last hour and the busiest programs at a chosen moment" width="640">
+
 ### Made to be quick
-- Written in Rust with no runtime, about 2.5 MB. It starts in a few milliseconds, and the installer opens it at sign-in with no startup delay.
+- Written in Rust with no runtime, about 3.5 MB. It starts in a few milliseconds, and the installer opens it at sign-in with no startup delay.
 - The index is kept on disk, so after a restart results are there before the desktop finishes loading.
 - English and Persian interface set in Vazirmatn, light and dark themes, high-DPI and right-to-left layouts.
 - Frameless windows with round buttons and a Settings window with tabs, in the same style as the other YoRHa Software apps. Every control works from the keyboard.
@@ -117,6 +132,8 @@ GitHub Actions builds CatPod, runs the tests, builds the installer and installs 
 | `src/win/service.rs` | The CatPod Index service. It reads NTFS volumes for the app over a local named pipe that only signed-in users can open. |
 | `src/win/indexer.rs` | Loads the cache, replays the change journal since the last run, scans other drives and keeps the index current. |
 | `src/win/app.rs`, `menu.rs`, `ui.rs`, `settings_window.rs` | The tray runner, its menu, the search window and the Settings window, drawn with Direct2D and DirectWrite. |
+| `src/win/tasks.rs` and `procs.rs`, `services.rs`, `startup.rs`, `net.rs`, `locks.rs`, `admin.rs` | The Tasks window and what it reads and changes: processes, services, startup apps, connections and file locks (Restart Manager). `admin.rs` runs a change that needs administrator rights in a second, elevated copy of CatPod. |
+| `src/history.rs`, `src/win/recorder.rs` | The usage history: its file format (tested on any platform) and the recorder on the metrics thread. |
 | `src/game.rs`, `src/win/game.rs` | The endless game: its rules (tested on any platform) and its window. |
 
 Settings are stored in `HKEY_CURRENT_USER\Software\YoRHa Software\CatPod`, and the index cache in `%LOCALAPPDATA%\YoRHa Software\CatPod`.
@@ -176,7 +193,13 @@ CatPod is free software under the [GNU General Public License v3 or later](LICEN
 - ‏سرویس کوچک **CatPod Index** دفتر تغییرات NTFS را می‌خواند؛ برای همین فهرست هنگام ورود آماده است، بدون پیمایش دوباره به‌روز می‌ماند و خود برنامه بدون دسترسی مدیر اجرا می‌شود.
 - ‏دستورهای جستجو: چند کلمه، `a | b`، `!word`، `"عبارت دقیق"`، `*.pdf`، `ext:jpg;png`، `size:>10mb`، `dm:today` و `regex:`. در پنجره کلید **F1** را بزنید تا فهرست کامل را ببینید.
 - ‏صافی برای صدا، فایل فشرده، سند، برنامه، پوشه، تصویر و ویدیو؛ مرتب‌سازی، کشیدن و رها کردن، کپی فایل یا مسیر و منوی کامل راست‌کلیک ویندوز.
-- ‏نوشته‌شده با Rust، بدون نیاز به چیز دیگری و حدود ۲٫۵ مگابایت؛ در چند میلی‌ثانیه باز می‌شود و نصب‌کننده آن را بدون تأخیر هنگام ورود اجرا می‌کند.
+- ‏پنجرهٔ **وظایف** از منوی گربه: فرایندها با مصرف پردازنده، حافظه و دیسک، پالایش و مرتب‌سازی، و پایان دادن به برنامه یا همهٔ زیرمجموعه‌هایش.
+- ‏**تاریخچه**: پردازنده، حافظه، دیسک و شبکه در یک ساعت، یک روز، یک هفته یا یک ماه گذشته، با ثبت هر ۱۵ ثانیه. با کلیک روی نمودار پرکارترین برنامه‌های همان لحظه را می‌بینید. از تنظیمات ← نگه‌داشتن تاریخچهٔ مصرف می‌توانید خاموشش کنید.
+- ‏**اجرای خودکار** و **سرویس‌ها**: روشن و خاموش کردن برنامه‌هایی که هنگام ورود اجرا می‌شوند، و شروع، توقف و تغییر نوع شروع سرویس‌ها.
+- ‏**اتصال‌ها**: همهٔ اتصال‌ها و پورت‌های باز TCP و UDP با برنامهٔ صاحبشان؛ با تایپ پورتی مثل `:443` پیدایش کنید یا اتصال را ببندید.
+- ‏**قفل فایل**: یک فایل یا پوشه را روی پنجره رها کنید یا از منوی Explorer و نتایج جستجو گزینهٔ «چه برنامه‌ای از این استفاده می‌کند» را بزنید تا برنامه‌هایی که بازش کرده‌اند را ببینید.
+- ‏تغییراتی که دسترسی مدیر لازم دارند فقط همان موقع با پنجرهٔ معمول ویندوز اجازه می‌گیرند.
+- ‏نوشته‌شده با Rust، بدون نیاز به چیز دیگری و حدود ۳٫۵ مگابایت؛ در چند میلی‌ثانیه باز می‌شود و نصب‌کننده آن را بدون تأخیر هنگام ورود اجرا می‌کند.
 - ‏بازی بی‌پایان در منو: گربه در جاده می‌دود و شما با Space، کلید بالا یا کلیک از روی جوانه‌ها می‌پرید. بهترین امتیاز شما ذخیره می‌شود.
 - ‏رابط فارسی و انگلیسی با قلم وزیرمتن، تم روشن و تیره، راست‌چین کامل و تاریخ شمسی.
 - ‏پنجره‌های بدون قاب با دکمه‌های گرد و پنجرهٔ تنظیمات با زبانه‌ها، هم‌شکل بقیهٔ برنامه‌های YoRHa Software. همهٔ کنترل‌ها با صفحه‌کلید هم کار می‌کنند.

@@ -113,6 +113,7 @@ impl Choice {
 enum Switch {
     Login,
     Updates,
+    History,
     Tip(u32),
 }
 
@@ -121,6 +122,7 @@ impl Switch {
         match self {
             Switch::Login => s.open_at_login,
             Switch::Updates => s.check_updates,
+            Switch::History => s.keep_history,
             Switch::Tip(bit) => s.tooltip & bit != 0,
         }
     }
@@ -130,6 +132,7 @@ impl Switch {
         match self {
             Switch::Login => app::set_open_at_login(on),
             Switch::Updates => app::set_check_updates(on),
+            Switch::History => app::set_keep_history(on),
             Switch::Tip(bit) => app::set_tooltip_item(bit, on),
         }
     }
@@ -474,6 +477,7 @@ impl Window {
                     vec![
                         (t(S::OpenAtLogin).into(), None, RowControl::Switch(Switch::Login)),
                         (t(S::CheckUpdates).into(), None, RowControl::Switch(Switch::Updates)),
+                        (t(S::KeepHistory).into(), None, RowControl::Switch(Switch::History)),
                     ],
                 );
             }

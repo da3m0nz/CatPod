@@ -52,6 +52,10 @@ pub struct Settings {
     pub high_score: u32,
     /// Check GitHub once a day for a new version.
     pub check_updates: bool,
+    /// Record usage for the History page of the Tasks window.
+    pub keep_history: bool,
+    /// The Tasks window's last page.
+    pub tasks_tab: u32,
     /// Readings in the tray tooltip (`tip` bits).
     pub tooltip: u32,
     /// The newest version the user was already told about.
@@ -80,6 +84,8 @@ impl Default for Settings {
             first_run: true,
             high_score: 0,
             check_updates: true,
+            keep_history: true,
+            tasks_tab: 0,
             tooltip: tip::DEFAULT,
             update_notified: String::new(),
             match_case: false,
@@ -183,6 +189,8 @@ impl Settings {
         s.first_run = flag("FirstRun", true);
         s.high_score = key.dword("HighScore").unwrap_or(0).min(999);
         s.check_updates = flag("CheckUpdates", true);
+        s.keep_history = flag("KeepHistory", true);
+        s.tasks_tab = key.dword("TasksTab").unwrap_or(0).min(5);
         s.tooltip = key.dword("Tooltip").map_or(tip::DEFAULT, |v| v & 127);
         s.update_notified = key.string("UpdateNotified").unwrap_or_default();
         s.match_case = flag("MatchCase", false);
@@ -217,6 +225,8 @@ impl Settings {
         key.set_dword("FirstRun", self.first_run as u32);
         key.set_dword("HighScore", self.high_score);
         key.set_dword("CheckUpdates", self.check_updates as u32);
+        key.set_dword("KeepHistory", self.keep_history as u32);
+        key.set_dword("TasksTab", self.tasks_tab);
         key.set_dword("Tooltip", self.tooltip);
         key.set_string("UpdateNotified", &self.update_notified);
         key.set_dword("MatchCase", self.match_case as u32);
@@ -270,6 +280,31 @@ pub fn set_run_key(enabled: bool) {
         let value = wide("CatPod");
         unsafe {
             let _ = RegDeleteValueW(key.0, pcwstr(&value));
+        }
+    }
+}
+
+/// Explorer's "What's Using This" item is written by the installer in English;
+/// for a Persian interface this user gets a Persian label over it.
+pub fn set_explorer_label(persian: bool) {
+    const VERBS: [&str; 2] = ["Software\\Classes\\*\\shell\\CatPod.Locks", "Software\\Classes\\Directory\\shell\\CatPod.Locks"];
+    for path in VERBS {
+        let name = wide(path);
+        unsafe {
+            if persian {
+                // Only over an installed item, never on its own.
+                let mut installed = HKEY::default();
+                if RegOpenKeyExW(HKEY_LOCAL_MACHINE, pcwstr(&name), 0, KEY_READ, &mut installed).is_err() {
+                    continue;
+                }
+                let _ = RegCloseKey(installed);
+                let mut key = HKEY::default();
+                if RegCreateKeyExW(HKEY_CURRENT_USER, pcwstr(&name), 0, None, REG_OPTION_NON_VOLATILE, KEY_WRITE, None, &mut key, None).is_ok() {
+                    Key(key).set_string("MUIVerb", super::i18n::t(super::i18n::S::WhatsUsing));
+                }
+            } else {
+                let _ = RegDeleteKeyW(HKEY_CURRENT_USER, pcwstr(&name));
+            }
         }
     }
 }

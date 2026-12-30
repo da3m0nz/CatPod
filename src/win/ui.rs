@@ -41,6 +41,7 @@ const MENU_OPEN: u32 = 1;
 const MENU_FOLDER: u32 = 2;
 const MENU_COPY_PATH: u32 = 3;
 const MENU_COPY_NAME: u32 = 4;
+const MENU_LOCKS: u32 = 5;
 
 /// Layout in device-independent pixels on an 8 pt grid.
 const PAD: f32 = 24.0;
@@ -93,7 +94,7 @@ struct Worker {
     metadata_signal: Condvar,
 }
 
-fn clock() -> Clock {
+pub fn clock() -> Clock {
     let now = now_filetime();
     let utc = FILETIME { dwLowDateTime: now as u32, dwHighDateTime: (now >> 32) as u32 };
     let mut local = FILETIME::default();
@@ -1547,7 +1548,7 @@ fn highlight_ranges(name: &str, folded: &[u8], needles: &[(String, bool)]) -> Ve
 }
 
 /// Gregorian dates in English, Solar Hijri dates in Persian.
-fn format_date(modified: i64, clock: Clock) -> String {
+pub fn format_date(modified: i64, clock: Clock) -> String {
     let local = modified + clock.utc_offset;
     let now = clock.now_utc + clock.utc_offset;
     let (year, month, day, hour, minute) = civil_from_filetime(local);
@@ -1568,7 +1569,7 @@ fn format_date(modified: i64, clock: Clock) -> String {
     i18n::localize_digits(&text)
 }
 
-fn jalali(gy: i64, gm: i64, gd: i64) -> (i64, i64, i64) {
+pub fn jalali(gy: i64, gm: i64, gd: i64) -> (i64, i64, i64) {
     const DAYS_BEFORE: [i64; 12] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
     let gy2 = if gm > 2 { gy + 1 } else { gy };
     let mut days = 355_666 + 365 * gy + (gy2 + 3) / 4 - (gy2 + 99) / 100 + (gy2 + 399) / 400 + gd + DAYS_BEFORE[(gm - 1) as usize];
@@ -1632,12 +1633,14 @@ fn context_menu(point: Option<POINT>) {
         (MENU_FOLDER, t(S::OpenFolder).to_owned()),
         (MENU_COPY_PATH, t(S::CopyPath).to_owned()),
         (MENU_COPY_NAME, t(S::CopyName).to_owned()),
+        (MENU_LOCKS, t(S::WhatsUsing).to_owned()),
     ];
     match shell::context_menu(hwnd, &paths, point, &own, rtl) {
         shell::MenuChoice::Own(MENU_OPEN) => open_targets(false),
         shell::MenuChoice::Own(MENU_FOLDER) => shell::show_in_folder(&paths),
         shell::MenuChoice::Own(MENU_COPY_PATH) => copy_paths(),
         shell::MenuChoice::Own(MENU_COPY_NAME) => copy_names(),
+        shell::MenuChoice::Own(MENU_LOCKS) => super::tasks::show_locks(paths.clone()),
         _ => {}
     }
 }

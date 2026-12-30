@@ -27,6 +27,11 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 pub const WM_TRAY: u32 = WM_APP + 1;
 pub const WM_SHOW_SEARCH: u32 = WM_APP + 2;
 const WM_METRICS: u32 = WM_APP + 3;
+const WM_OPEN_LOCKS: u32 = WM_APP + 4;
+
+thread_local! {
+    static PENDING_LOCKS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
 const TRAY_CLASS: &str = "CatPod.Tray";
 const TIMER_RUN: usize = 1;
 const TIMER_WARM: usize = 2;
@@ -37,6 +42,7 @@ const ID_HELP: u32 = 2;
 const ID_GAME: u32 = 3;
 const ID_UPDATE: u32 = 4;
 const ID_SETTINGS: u32 = 5;
+const ID_TASKS: u32 = 6;
 const ID_REBUILD: u32 = 300;
 const ID_ABOUT: u32 = 301;
 const ID_QUIT: u32 = 302;
@@ -48,6 +54,7 @@ pub struct Shareds {
     pub load: AtomicU32,
     pub want_slow: AtomicBool,
     pub want_gpu: AtomicBool,
+    pub keep_history: AtomicBool,
     pub quit: AtomicBool,
 }
 
@@ -73,6 +80,7 @@ pub fn shared() -> &'static Shareds {
         load: AtomicU32::new(0),
         want_slow: AtomicBool::new(false),
         want_gpu: AtomicBool::new(false),
+        keep_history: AtomicBool::new(false),
         quit: AtomicBool::new(false),
     })
 }
@@ -103,6 +111,7 @@ pub fn apply_language(choice: LanguageChoice) {
         }
     };
     i18n::set(language);
+    settings::set_explorer_label(language == Language::Persian);
 }
 
 /// Dark context menus follow the app theme (undocumented uxtheme ordinals, as Explorer uses).
@@ -146,7 +155,24 @@ fn installed_with_logon_task() -> bool {
     }
 }
 
-pub fn main(login: bool) {
+/// Asks a CatPod that is already running to show what is using `paths`. False when none is running.
+pub fn send_locks(paths: &[String]) -> bool {
+    let class = wide(TRAY_CLASS);
+    let Ok(hwnd) = (unsafe { FindWindowW(pcwstr(&class), PCWSTR::null()) }) else { return false };
+    let text: Vec<u16> = paths.join("\n").encode_utf16().collect();
+    let data = windows::Win32::System::DataExchange::COPYDATASTRUCT { dwData: COPY_LOCKS, cbData: (text.len() * 2) as u32, lpData: text.as_ptr() as *mut _ };
+    unsafe {
+        let mut process = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut process));
+        let _ = AllowSetForegroundWindow(process);
+        SendMessageW(hwnd, WM_COPYDATA, WPARAM(0), LPARAM(&data as *const _ as isize));
+    }
+    true
+}
+
+const COPY_LOCKS: usize = 0x4C4B;
+
+pub fn main(login: bool, locks: Vec<String>) {
     let settings = Settings::load();
     if login && !settings.open_at_login {
         return;
@@ -183,12 +209,16 @@ pub fn main(login: bool) {
     let hwnd = create_tray_window();
     shared.index.hwnd.store(hwnd.0 as isize, Relaxed);
     shared.want_gpu.store(needs_gpu(&settings), Relaxed);
+    shared.keep_history.store(settings.keep_history, Relaxed);
     start_metrics(hwnd);
 
     let taskbar_created = unsafe { RegisterWindowMessageW(windows::core::w!("TaskbarCreated")) };
     let size = tray_icon_size(hwnd);
     let dark_taskbar = settings::system_dark(true);
     let icons = IconSet::build(&settings.runner, size, dark_taskbar);
+    if !locks.is_empty() {
+        super::tasks::show_locks(locks);
+    }
     let first_run = settings.first_run;
     let check_updates = settings.check_updates;
     APP.with(|app| {
@@ -279,6 +309,7 @@ fn start_metrics(hwnd: HWND) {
         .spawn(move || {
             let shared = shared();
             let mut metrics = Metrics::new();
+            let mut recorder = super::recorder::Recorder::new();
             let mut tick = 0u32;
             while !shared.quit.load(Relaxed) {
                 metrics.update_fast(shared.want_gpu.load(Relaxed));
@@ -286,6 +317,14 @@ fn start_metrics(hwnd: HWND) {
                     metrics.update_slow();
                 }
                 tick += 1;
+                // History, just after a slow pass (every 15 s), which reads disk and network.
+                if tick % super::recorder::EVERY as u32 == 1 {
+                    if shared.keep_history.load(Relaxed) {
+                        recorder.record(&metrics.snapshot);
+                    } else {
+                        recorder.pause();
+                    }
+                }
                 let snapshot = metrics.snapshot.clone();
                 *shared.snapshot.lock().unwrap() = snapshot;
                 unsafe {
@@ -508,6 +547,7 @@ fn show_menu(hwnd: HWND) {
     }
     entries.extend([
         Entry::Separator,
+        item(ID_TASKS, t(S::TasksMenu)),
         item(ID_SETTINGS, t(S::SettingsMenu)),
         item(ID_HELP, t(S::Help)),
         item(ID_GAME, t(S::Game)),
@@ -529,6 +569,7 @@ fn run_command(hwnd: HWND, command: u32) {
         ID_GAME => super::game::show(),
         ID_UPDATE => update::download(),
         ID_SETTINGS => super::settings_window::show(),
+        ID_TASKS => super::tasks::show(),
         ID_REBUILD => shared().index.request_rebuild(),
         ID_ABOUT => about(hwnd),
         ID_QUIT => quit(),
@@ -541,6 +582,7 @@ fn refresh_windows() {
     ui::settings_changed();
     super::game::settings_changed();
     super::settings_window::settings_changed();
+    super::tasks::settings_changed();
 }
 
 pub fn set_runner(key: String) {
@@ -597,6 +639,12 @@ pub fn set_open_at_login(enabled: bool) {
     if !installed_with_logon_task() {
         settings::set_run_key(enabled);
     }
+    refresh_windows();
+}
+
+pub fn set_keep_history(enabled: bool) {
+    update_settings(|s| s.keep_history = enabled);
+    shared().keep_history.store(enabled, Relaxed);
     refresh_windows();
 }
 
@@ -690,6 +738,24 @@ extern "system" fn tray_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: L
         }
         WM_METRICS => {
             on_metrics();
+            LRESULT(0)
+        }
+        WM_COPYDATA => unsafe {
+            let data = &*(lparam.0 as *const windows::Win32::System::DataExchange::COPYDATASTRUCT);
+            if data.dwData == COPY_LOCKS && !data.lpData.is_null() && data.cbData < 1 << 20 {
+                let units = std::slice::from_raw_parts(data.lpData as *const u16, data.cbData as usize / 2);
+                let paths: Vec<String> = String::from_utf16_lossy(units).split('\n').filter(|p| !p.is_empty()).map(str::to_owned).collect();
+                // Opened after this message returns, so the sender isn't kept waiting.
+                PENDING_LOCKS.with(|p| *p.borrow_mut() = paths);
+                let _ = PostMessageW(hwnd, WM_OPEN_LOCKS, WPARAM(0), LPARAM(0));
+            }
+            LRESULT(1)
+        },
+        WM_OPEN_LOCKS => {
+            let paths = PENDING_LOCKS.with(|p| std::mem::take(&mut *p.borrow_mut()));
+            if !paths.is_empty() {
+                super::tasks::show_locks(paths);
+            }
             LRESULT(0)
         }
         WM_TRAY => {
