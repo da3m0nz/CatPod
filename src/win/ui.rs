@@ -665,15 +665,9 @@ impl Ui {
     }
 
     fn load_frames(&mut self) {
-        let key = app::settings().runner;
-        let mut frames = runner::load_frames(&key);
-        if frames.is_empty() {
-            frames = runner::load_frames("cat");
-        }
-        let custom = !runner::BUILT_IN.iter().any(|(k, _)| *k == key);
         let muted = self.palette.solid(self.palette.muted).0;
         let rgb = [(muted >> 16) as u8, (muted >> 8) as u8, muted as u8];
-        self.frames = frames.iter().map(|f| if custom { runner::resize(f, 32) } else { runner::tint(&runner::resize(f, 32), rgb) }).collect();
+        self.frames = runner::Art::load(&app::settings().runner).at(32, rgb);
         self.frame = 0;
     }
 

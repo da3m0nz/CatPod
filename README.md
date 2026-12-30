@@ -59,11 +59,14 @@ Each release includes a `SHA256SUMS.txt` file. Compare it with:
 
 ### The runner
 - A cat runs in the notification area. It speeds up with CPU load, or with GPU or memory use if you prefer.
-- Two more runners, a parrot and a horse, and your own: drop PNG frames into a folder and pick it in Settings.
+- 33 runners to choose from in Settings: the cat, parrot and horse, plus 30 from the [RunCat Runner Gallery](https://runcat-dev.github.io/RunnerGallery/): dogs, a fox, a deer, birds, a stick figure, a rubber duck, a pinwheel and more. Runners in colour keep their colours.
+- Add your own: drop PNG frames into a folder and pick it in Settings. Frames from the gallery work as they are, at any width.
 - Point at the runner for a tooltip with the readings you choose (CPU and temperature to start). Click it to open search.
 - Right-click it for a menu with bars for CPU, GPU, memory, every drive and battery, plus disk and network rates, temperature and uptime.
 - The runner follows the taskbar's light or dark theme.
 - An endless game in the menu: the cat runs along a road and you jump over sprouts with Space, Up or a click. Your best score is kept.
+
+<img src="docs/screenshots/runners.png" alt="The Runner tab in Settings: a grid of runners, with the fox chosen" width="420">
 
 ### Search
 - Finds files and folders by name across every drive as you type. A million files search in a few milliseconds.
@@ -139,7 +142,7 @@ Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](.github/
 
 ## License
 
-CatPod is free software under the [GNU General Public License v3 or later](LICENSE). The runner artwork comes from [RunCat 365](https://github.com/runcat-dev/RunCat365) (Apache 2.0), and the Vazirmatn font is under the SIL Open Font License, and the interface icons are Fluent UI System Icons (MIT). See [NOTICE](NOTICE).
+CatPod is free software under the [GNU General Public License v3 or later](LICENSE). The runner artwork comes from [RunCat 365](https://github.com/runcat-dev/RunCat365) and the [RunCat Runner Gallery](https://github.com/runcat-dev/RunnerGallery) (Apache 2.0, authors in [CREDITS](assets/runners/CREDITS.md)), and the Vazirmatn font is under the SIL Open Font License, and the interface icons are Fluent UI System Icons (MIT). See [NOTICE](NOTICE).
 
 ## ‏فارسی
 
@@ -165,7 +168,8 @@ CatPod is free software under the [GNU General Public License v3 or later](LICEN
 ### ‏امکانات
 
 - ‏گربه در ناحیهٔ اعلان‌ها می‌دود و با بار پردازنده تندتر می‌شود؛ می‌توانید به‌جای آن کارت گرافیک یا حافظه را انتخاب کنید.
-- ‏دو دوندهٔ دیگر، طوطی و اسب، و دوندهٔ دلخواه خودتان: چند تصویر PNG را در یک پوشه بگذارید و در تنظیمات انتخابش کنید.
+- ‏۳۳ دونده برای انتخاب در تنظیمات: گربه، طوطی و اسب، و ۳۰ دونده از [گالری دونده‌های RunCat](https://runcat-dev.github.io/RunnerGallery/): سگ‌ها، روباه، گوزن، پرنده‌ها، آدمک، اردک، فرفره و بقیه. دونده‌های رنگی رنگشان را نگه می‌دارند.
+- ‏دوندهٔ دلخواه خودتان: چند تصویر PNG را در یک پوشه بگذارید و در تنظیمات انتخابش کنید. فریم‌های گالری با هر پهنایی همان‌طور که هستند کار می‌کنند.
 - ‏با نگه داشتن نشانگر روی دونده، اطلاعاتی که خودتان انتخاب کرده‌اید نمایش داده می‌شود (در ابتدا پردازنده و دما). با کلیک روی آن جستجو باز می‌شود.
 - ‏با راست‌کلیک، منویی با نمودار پردازنده، کارت گرافیک، حافظه، همهٔ درایوها و باتری، و سرعت دیسک و شبکه، دما و مدت روشن بودن را می‌بینید.
 - ‏جستجوی نام فایل‌ها و پوشه‌ها در همهٔ درایوها هم‌زمان با تایپ؛ جستجو در یک میلیون فایل چند میلی‌ثانیه طول می‌کشد.
@@ -188,7 +192,7 @@ CatPod is free software under the [GNU General Public License v3 or later](LICEN
 
 ### ‏مجوز
 
-‏CatPod نرم‌افزار آزاد با مجوز GPL نسخهٔ ۳ یا بالاتر است. تصاویر دونده‌ها از RunCat 365 (مجوز Apache 2.0) قلم وزیرمتن با مجوز SIL Open Font License و آیکون‌ها از Fluent UI System Icons (مجوز MIT) هستند.
+‏CatPod نرم‌افزار آزاد با مجوز GPL نسخهٔ ۳ یا بالاتر است. تصاویر دونده‌ها از RunCat 365 و گالری دونده‌های RunCat (مجوز Apache 2.0) هستند، قلم وزیرمتن با مجوز SIL Open Font License و آیکون‌ها از Fluent UI System Icons (مجوز MIT) هستند.
 
 </div>
 

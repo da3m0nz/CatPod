@@ -34,6 +34,9 @@ const TITLE_H: f32 = 32.0;
 const TABS_TOP: f32 = 72.0;
 const TABS_H: f32 = 36.0;
 const CONTENT_TOP: f32 = 128.0;
+/// Page content scrolls under the tabs, from here down.
+const VIEW_TOP: f32 = TABS_TOP + TABS_H + 8.0;
+const WHEEL_STEP: f32 = 56.0;
 const CARD_PAD: f32 = 16.0;
 const CARD_R: f32 = 18.0;
 const ROW: f32 = 52.0;
@@ -166,6 +169,14 @@ enum Element {
 }
 
 impl Element {
+    fn bottom(&self) -> f32 {
+        match self {
+            Element::Card(r) | Element::Track(r) | Element::Hero(r) | Element::Label { r, .. } | Element::Text { r, .. } | Element::Keycap { r, .. } => r.bottom,
+            Element::Segment { r, .. } | Element::Switch { r, .. } | Element::Runner { r, .. } | Element::Button { r, .. } => r.bottom,
+            Element::Divider(y, _, _) => *y + 1.0,
+        }
+    }
+
     fn control(&self) -> Option<(Control, D2D_RECT_F)> {
         match self {
             Element::Segment { control, r, .. } | Element::Switch { control, r, .. } | Element::Runner { control, r, .. } | Element::Button { control, r, .. } => {
@@ -191,6 +202,8 @@ struct Window {
     tab: Tab,
     runners: Vec<RunnerArt>,
     frame: usize,
+    /// How far the page is scrolled, in DIPs.
+    scroll: f32,
     hover: Option<Control>,
     pressed: Option<Control>,
     focus: Option<Control>,
@@ -214,7 +227,7 @@ fn load_runners(color: Color) -> Vec<RunnerArt> {
     app::runners()
         .into_iter()
         .map(|(key, name)| {
-            let frames = runner::load_frames(&key).iter().map(|f| runner::tint(f, rgb(color))).collect();
+            let frames = runner::Art::load(&key).tinted(rgb(color));
             RunnerArt { key, name, frames }
         })
         .collect()
@@ -272,6 +285,7 @@ pub fn show() {
             tab: Tab::General,
             runners: load_runners(palette.text),
             frame: 0,
+            scroll: 0.0,
             hover: None,
             pressed: None,
             focus: None,
@@ -294,6 +308,7 @@ pub fn show() {
 pub fn settings_changed() {
     with(|w| {
         w.apply_theme();
+        w.scroll_to(w.scroll);
         unsafe {
             let _ = InvalidateRect(w.hwnd, None, false);
         }
@@ -407,10 +422,41 @@ impl Window {
         bottom
     }
 
-    /// Lays out the whole window for the current tab.
+    /// The current tab's page, scrolled.
     fn elements(&self) -> Vec<Element> {
+        self.layout(self.scroll)
+    }
+
+    /// How far the page can scroll: its height below the tabs, less the window's.
+    fn max_scroll(&self) -> f32 {
+        let bottom = self.layout(0.0).iter().map(Element::bottom).fold(0.0, f32::max);
+        (bottom + PAD - HEIGHT).max(0.0)
+    }
+
+    fn scroll_to(&mut self, value: f32) {
+        let value = value.clamp(0.0, self.max_scroll());
+        if value != self.scroll {
+            self.scroll = value;
+            self.invalidate();
+        }
+    }
+
+    /// Scrolls just enough to show the focused control.
+    fn reveal_focus(&mut self) {
+        let Some(focus) = self.focus else { return };
+        let elements = self.elements();
+        let Some(r) = elements.iter().filter_map(Element::control).find(|(c, _)| *c == focus).map(|(_, r)| r) else { return };
+        if r.top < VIEW_TOP + 8.0 {
+            self.scroll_to(self.scroll - (VIEW_TOP + 8.0 - r.top));
+        } else if r.bottom > HEIGHT - 16.0 {
+            self.scroll_to(self.scroll + (r.bottom - (HEIGHT - 16.0)));
+        }
+    }
+
+    /// Lays out the current tab's page, moved up by `scroll`.
+    fn layout(&self, scroll: f32) -> Vec<Element> {
         let mut out = Vec::new();
-        let mut y = CONTENT_TOP;
+        let mut y = CONTENT_TOP - scroll;
         match self.tab {
             Tab::General => {
                 y = self.card(
@@ -433,16 +479,16 @@ impl Window {
             }
             Tab::Runner => {
                 let settings = app::settings();
-                let columns = 4.0;
+                const COLUMNS: usize = 5;
                 let gap = 12.0;
-                let w = (WIDTH - 2.0 * PAD - gap * (columns - 1.0)) / columns;
-                let h = 104.0;
+                let w = (WIDTH - 2.0 * PAD - gap * (COLUMNS as f32 - 1.0)) / COLUMNS as f32;
+                let h = 96.0;
                 for (i, art) in self.runners.iter().enumerate() {
-                    let (col, row) = ((i % 4) as f32, (i / 4) as f32);
+                    let (col, row) = ((i % COLUMNS) as f32, (i / COLUMNS) as f32);
                     let r = rect(PAD + col * (w + gap), y + row * (h + gap), PAD + col * (w + gap) + w, y + row * (h + gap) + h);
                     out.push(Element::Runner { control: Control::Runner(i), index: i, name: art.name.clone(), on: art.key == settings.runner, r });
                 }
-                let rows = self.runners.len().div_ceil(4).max(1) as f32;
+                let rows = self.runners.len().div_ceil(COLUMNS).max(1) as f32;
                 y += rows * (h + gap) + 4.0;
                 let text = t(S::OpenRunnersFolder).to_owned();
                 let bw = self.text_width(&text, 13.0, Face::Medium) + 32.0;
@@ -536,9 +582,10 @@ impl Window {
 
     fn control_at(&self, x: f32, y: f32) -> Option<Control> {
         let elements = self.elements();
-        self.controls(&elements).into_iter().find(|(_, r)| {
+        self.controls(&elements).into_iter().find(|(c, r)| {
+            let on_page = !matches!(c, Control::Window(_) | Control::Tab(_));
             let r = self.mirror(*r);
-            x >= r.left && x < r.right && y >= r.top && y < r.bottom
+            x >= r.left && x < r.right && y >= r.top && y < r.bottom && !(on_page && y < VIEW_TOP)
         })
         .map(|(c, _)| c)
     }
@@ -595,8 +642,25 @@ impl Window {
             }
             self.ring(&canvas, control, inner, (TABS_H - 6.0) / 2.0);
         }
+        // The page, clipped under the tabs so it can scroll.
+        unsafe {
+            canvas.target.PushAxisAlignedClip(&rect(0.0, VIEW_TOP, WIDTH, HEIGHT), windows::Win32::Graphics::Direct2D::D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        }
         for element in self.elements() {
             self.draw(&canvas, &element);
+        }
+        unsafe {
+            canvas.target.PopAxisAlignedClip();
+        }
+        // A thin scroll indicator when the page is taller than the window.
+        let max = self.max_scroll();
+        if max > 0.0 {
+            let view = HEIGHT - VIEW_TOP - 12.0;
+            let total = view + max;
+            let thumb = (view * view / total).max(32.0);
+            let top = VIEW_TOP + 4.0 + (view - thumb) * (self.scroll / max);
+            let bar = self.mirror(rect(WIDTH - 9.0, top, WIDTH - 5.0, top + thumb));
+            canvas.fill(bar, 2.0, p.muted.alpha(0.45));
         }
         canvas.end();
     }
@@ -683,17 +747,17 @@ impl Window {
                     if !art.frames.is_empty() {
                         // The chosen runner runs; the others stand still.
                         let frame = if *on || hovered { &art.frames[self.frame % art.frames.len()] } else { &art.frames[0] };
-                        let size = 48.0;
+                        let size = 40.0;
                         let cx = (r.left + r.right) / 2.0;
                         let aspect = frame.width as f32 / frame.height.max(1) as f32;
                         let (w, h) = if aspect >= 1.0 { (size, size / aspect) } else { (size * aspect, size) };
-                        let top = r.top + 16.0 + (size - h) / 2.0;
+                        let top = r.top + 14.0 + (size - h) / 2.0;
                         canvas.bitmap(frame, rect(cx - w / 2.0, top, cx + w / 2.0, top + h), 1.0);
                     }
                 }
                 if let Some(format) = self.graphics.format(13.0, if *on { Face::Semibold } else { Face::Regular }, rtl) {
                     let color = if *on { p.accent_text } else { p.text };
-                    canvas.text(name, &format, rect(r.left + 6.0, r.bottom - 34.0, r.right - 6.0, r.bottom - 10.0), color, windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_CENTER);
+                    canvas.text(name, &format, rect(r.left + 4.0, r.bottom - 32.0, r.right - 4.0, r.bottom - 10.0), color, windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_CENTER);
                 }
                 self.ring(canvas, *control, r, CARD_R);
             }
@@ -751,11 +815,13 @@ impl Window {
         };
         self.focus = Some(stops[next]);
         self.focus_visible = true;
+        self.reveal_focus();
         self.invalidate();
     }
 
     fn switch_tab(&mut self, index: usize) {
         self.tab = TABS[index % TABS.len()];
+        self.scroll = 0.0;
         self.hover = None;
         self.focus = if self.focus_visible { Some(Control::Tab(index % TABS.len())) } else { None };
         self.invalidate();
@@ -854,6 +920,18 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam:
                 });
                 LRESULT(0)
             }
+            WM_MOUSEWHEEL => {
+                let notches = ((wparam.0 >> 16) & 0xFFFF) as i16 as f32 / WHEEL_DELTA as f32;
+                with(|w| {
+                    w.scroll_to(w.scroll - notches * WHEEL_STEP);
+                    // The pointer is now over something else.
+                    let mut at = POINT::default();
+                    let _ = GetCursorPos(&mut at);
+                    let _ = ScreenToClient(hwnd, &mut at);
+                    w.hover = w.control_at(at.x as f32 / w.scale, at.y as f32 / w.scale);
+                });
+                LRESULT(0)
+            }
             WM_MOUSELEAVE => {
                 with(|w| {
                     w.hover = None;
@@ -902,6 +980,11 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam:
                     });
                 } else if key == VK_TAB {
                     with(|w| w.move_focus(!shift));
+                } else if key == VK_NEXT || key == VK_PRIOR {
+                    let page = HEIGHT - VIEW_TOP - 48.0;
+                    with(|w| w.scroll_to(w.scroll + if key == VK_NEXT { page } else { -page }));
+                } else if key == VK_HOME || key == VK_END {
+                    with(|w| w.scroll_to(if key == VK_END { f32::MAX } else { 0.0 }));
                 } else if key == VK_SPACE || key == VK_RETURN {
                     if let Some(control) = with(|w| w.focus).flatten() {
                         activate(hwnd, control);

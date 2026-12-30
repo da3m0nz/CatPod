@@ -56,9 +56,6 @@ strings! {
     CheckUpdates => "Check for Updates", "بررسی به‌روزرسانی";
     SearchPlaceholder => "Search Files", "جستجوی فایل‌ها";
     Runner => "Runner", "دونده";
-    RunnerCat => "Cat", "گربه";
-    RunnerParrot => "Parrot", "طوطی";
-    RunnerHorse => "Horse", "اسب";
     OpenRunnersFolder => "Add Your Own Runner…", "افزودن دوندهٔ دلخواه…";
     RunnerHint => "Put PNG frames in a folder, and it shows up here.", "چند تصویر PNG را در یک پوشه بگذارید تا اینجا نمایش داده شود.";
     Settings => "Settings", "تنظیمات";

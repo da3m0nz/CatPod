@@ -440,6 +440,8 @@ impl Canvas<'_> {
     pub fn text(&self, text: &str, format: &IDWriteTextFormat, r: D2D_RECT_F, color: Color, align: DWRITE_TEXT_ALIGNMENT) {
         let Some(layout) = self.graphics.layout(text, format, r.right - r.left, r.bottom - r.top) else { return };
         unsafe {
+            // From the text itself, so Persian words joined by a ZWNJ keep their order.
+            let _ = layout.SetReadingDirection(if first_strong_is_rtl(text) { DWRITE_READING_DIRECTION_RIGHT_TO_LEFT } else { DWRITE_READING_DIRECTION_LEFT_TO_RIGHT });
             let _ = layout.SetTextAlignment(align);
         }
         self.layout(&layout, point(r.left, r.top), color);

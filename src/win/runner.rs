@@ -1,4 +1,4 @@
-//! The animated tray runners: the built-in cat, parrot and horse, plus any
+//! The animated tray runners: the built-in ones, plus any
 //! runner the user drops into %LOCALAPPDATA%\YoRHa Software\CatPod\Runners.
 
 use super::util::data_folder;
@@ -11,10 +11,52 @@ macro_rules! frames {
     };
 }
 
-pub const BUILT_IN: [(&str, &[&[u8]]); 3] = [
-    ("cat", frames!("cat", 0, 1, 2, 3, 4)),
-    ("parrot", frames!("parrot", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9)),
-    ("horse", frames!("horse", 0, 1, 2, 3, 4)),
+/// A runner that ships with the app. `color` runners keep their own colours;
+/// the others are tinted to suit the taskbar.
+pub struct Runner {
+    pub key: &'static str,
+    pub name: &'static str,
+    pub name_fa: &'static str,
+    pub color: bool,
+    pub frames: &'static [&'static [u8]],
+}
+
+/// The cat, parrot and horse from RunCat 365, then runners from the RunCat
+/// Runner Gallery (see assets/runners/CREDITS.md).
+pub const BUILT_IN: [Runner; 33] = [
+    Runner { key: "cat", name: "Cat", name_fa: "گربه", color: false, frames: frames!("cat", 0, 1, 2, 3, 4) },
+    Runner { key: "parrot", name: "Parrot", name_fa: "طوطی", color: false, frames: frames!("parrot", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9) },
+    Runner { key: "horse", name: "Horse", name_fa: "اسب", color: false, frames: frames!("horse", 0, 1, 2, 3, 4) },
+    Runner { key: "bird", name: "Bird", name_fa: "پرنده", color: false, frames: frames!("bird", 0, 1, 2, 3, 4) },
+    Runner { key: "swift-bird", name: "Swift", name_fa: "پرستو", color: false, frames: frames!("swift-bird", 0, 1, 2, 3, 4, 5, 6, 7) },
+    Runner { key: "chicken", name: "Chicken", name_fa: "مرغ", color: false, frames: frames!("chicken", 0, 1, 2, 3, 4) },
+    Runner { key: "rabbit", name: "Rabbit", name_fa: "خرگوش", color: false, frames: frames!("rabbit", 0, 1, 2, 3, 4) },
+    Runner { key: "frog", name: "Frog", name_fa: "قورباغه", color: false, frames: frames!("frog", 0, 1, 2, 3, 4) },
+    Runner { key: "fox", name: "Fox", name_fa: "روباه", color: false, frames: frames!("fox", 0, 1, 2, 3, 4, 5, 6, 7) },
+    Runner { key: "deer", name: "Deer", name_fa: "گوزن", color: false, frames: frames!("deer", 0, 1, 2, 3, 4, 5, 6, 7, 8) },
+    Runner { key: "dinosaur", name: "Dinosaur", name_fa: "دایناسور", color: false, frames: frames!("dinosaur", 0, 1, 2, 3, 4, 5, 6) },
+    Runner { key: "wave-octopus", name: "Octopus", name_fa: "هشت‌پا", color: true, frames: frames!("wave-octopus", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11) },
+    Runner { key: "toy-poodle", name: "Toy Poodle", name_fa: "پودل", color: false, frames: frames!("toy-poodle", 0, 1, 2, 3, 4, 5, 6, 7) },
+    Runner { key: "chihuahua", name: "Chihuahua", name_fa: "چیواوا", color: false, frames: frames!("chihuahua", 0, 1, 2, 3, 4, 5) },
+    Runner { key: "shiba-inu", name: "Shiba Inu", name_fa: "شیبا اینو", color: false, frames: frames!("shiba-inu", 0, 1, 2, 3, 4, 5, 6, 7) },
+    Runner { key: "beagle", name: "Beagle", name_fa: "بیگل", color: false, frames: frames!("beagle", 0, 1, 2, 3, 4, 5, 6, 7, 8) },
+    Runner { key: "welsh-corgi", name: "Corgi", name_fa: "کورگی", color: false, frames: frames!("welsh-corgi", 0, 1, 2, 3, 4, 5, 6) },
+    Runner { key: "jack-russell-terrier", name: "Jack Russell", name_fa: "جک راسل", color: false, frames: frames!("jack-russell-terrier", 0, 1, 2, 3, 4, 5, 6) },
+    Runner { key: "golden-retriever", name: "Retriever", name_fa: "رتریور", color: false, frames: frames!("golden-retriever", 0, 1, 2, 3, 4, 5, 6, 7) },
+    Runner { key: "stick-figure", name: "Stick Figure", name_fa: "آدمک", color: false, frames: frames!("stick-figure", 0, 1, 2, 3, 4) },
+    Runner { key: "dribbling", name: "Dribbling", name_fa: "دریبل", color: false, frames: frames!("dribbling", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15) },
+    Runner { key: "metal-guitarist", name: "Guitarist", name_fa: "گیتاریست", color: false, frames: frames!("metal-guitarist", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11) },
+    Runner { key: "rubber-duck", name: "Rubber Duck", name_fa: "اردک", color: false, frames: frames!("rubber-duck", 0, 1, 2, 3, 4, 5) },
+    Runner { key: "cow-abduction", name: "UFO", name_fa: "بشقاب‌پرنده", color: false, frames: frames!("cow-abduction", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13) },
+    Runner { key: "record-player", name: "Turntable", name_fa: "گرامافون", color: false, frames: frames!("record-player", 0, 1, 2, 3, 4) },
+    Runner { key: "wankel-engine", name: "Wankel", name_fa: "موتور وانکل", color: false, frames: frames!("wankel-engine", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9) },
+    Runner { key: "icosahedron", name: "Icosahedron", name_fa: "بیست‌وجهی", color: false, frames: frames!("icosahedron", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11) },
+    Runner { key: "pinwheel", name: "Pinwheel", name_fa: "فرفره", color: true, frames: frames!("pinwheel", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15) },
+    Runner { key: "spinning-bonfire", name: "Bonfire", name_fa: "آتش", color: true, frames: frames!("spinning-bonfire", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9) },
+    Runner { key: "christmas-tree", name: "Pine Tree", name_fa: "درخت کاج", color: true, frames: frames!("christmas-tree", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11) },
+    Runner { key: "blinky-eyes", name: "Blinky Eyes", name_fa: "چشم‌ها", color: true, frames: frames!("blinky-eyes", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11) },
+    Runner { key: "dojo-panda", name: "Dojo Panda", name_fa: "پاندا", color: true, frames: frames!("dojo-panda", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11) },
+    Runner { key: "uhooi", name: "Uhooi", name_fa: "اوهویی", color: true, frames: frames!("uhooi", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9) },
 ];
 
 /// RGBA, straight alpha.
@@ -135,7 +177,7 @@ pub fn custom_folder() -> std::path::PathBuf {
 
 /// Built-in runners first, then folders under the Runners folder that hold PNG frames.
 pub fn list() -> Vec<RunnerInfo> {
-    let mut runners: Vec<RunnerInfo> = BUILT_IN.iter().map(|(key, _)| RunnerInfo { key: (*key).to_owned(), custom: false }).collect();
+    let mut runners: Vec<RunnerInfo> = BUILT_IN.iter().map(|r| RunnerInfo { key: r.key.to_owned(), custom: false }).collect();
     if let Ok(entries) = std::fs::read_dir(custom_folder()) {
         let mut custom: Vec<String> = entries
             .flatten()
@@ -172,8 +214,8 @@ fn natural_key(path: &std::path::Path) -> (String, u64) {
 }
 
 pub fn load_frames(key: &str) -> Vec<Image> {
-    if let Some((_, frames)) = BUILT_IN.iter().find(|(k, _)| *k == key) {
-        return frames.iter().filter_map(|bytes| decode_png(bytes)).collect();
+    if let Some(runner) = built_in(key) {
+        return runner.frames.iter().filter_map(|bytes| decode_png(bytes)).collect();
     }
     custom_frame_paths(&custom_folder().join(key))
         .iter()
@@ -183,33 +225,108 @@ pub fn load_frames(key: &str) -> Vec<Image> {
         .collect()
 }
 
+pub fn built_in(key: &str) -> Option<&'static Runner> {
+    BUILT_IN.iter().find(|r| r.key == key)
+}
+
+/// A runner's frames, ready to show: square, and whether they keep their colours.
+pub struct Art {
+    pub frames: Vec<Image>,
+    pub color: bool,
+}
+
+impl Art {
+    /// Falls back to the cat when a runner has no frames.
+    pub fn load(key: &str) -> Art {
+        let (key, mut frames) = (key, load_frames(key));
+        let key = if frames.is_empty() {
+            frames = load_frames("cat");
+            "cat"
+        } else {
+            key
+        };
+        let color = built_in(key).map_or_else(|| is_color(&frames), |r| r.color);
+        Art { frames: square(&frames), color }
+    }
+
+    /// Every frame at `size` pixels, tinted with `rgb` unless the runner has its own colours.
+    pub fn at(&self, size: u32, rgb: [u8; 3]) -> Vec<Image> {
+        self.frames.iter().map(|f| self.paint(&resize(f, size), rgb)).collect()
+    }
+
+    /// Every frame at its own size, tinted with `rgb` unless the runner has its own colours.
+    pub fn tinted(&self, rgb: [u8; 3]) -> Vec<Image> {
+        self.frames.iter().map(|f| self.paint(f, rgb)).collect()
+    }
+
+    fn paint(&self, image: &Image, rgb: [u8; 3]) -> Image {
+        if self.color {
+            image.clone()
+        } else {
+            tint(image, rgb)
+        }
+    }
+}
+
+/// True when the art uses colour, not only greys: such runners are never tinted.
+pub fn is_color(frames: &[Image]) -> bool {
+    frames.iter().any(|f| {
+        f.pixels.chunks_exact(4).any(|p| p[3] > 96 && p[0].max(p[1]).max(p[2]) - p[0].min(p[1]).min(p[2]) > 40)
+    })
+}
+
+/// The tray icon is square. Square frames are kept as drawn; wider or taller
+/// ones are cropped to what any frame covers and centred in a square, so they
+/// keep their shape instead of being squeezed.
+pub fn square(frames: &[Image]) -> Vec<Image> {
+    let Some(first) = frames.first() else { return Vec::new() };
+    if first.width == first.height {
+        return frames.to_vec();
+    }
+    let (mut x0, mut y0, mut x1, mut y1) = (u32::MAX, u32::MAX, 0, 0);
+    for f in frames {
+        for y in 0..f.height {
+            for x in 0..f.width {
+                if f.pixels[((y * f.width + x) * 4 + 3) as usize] > 0 {
+                    x0 = x0.min(x);
+                    y0 = y0.min(y);
+                    x1 = x1.max(x + 1);
+                    y1 = y1.max(y + 1);
+                }
+            }
+        }
+    }
+    if x0 >= x1 || y0 >= y1 {
+        return frames.to_vec();
+    }
+    let (w, h) = (x1 - x0, y1 - y0);
+    let side = w.max(h);
+    let (dx, dy) = ((side - w) / 2, (side - h) / 2);
+    frames
+        .iter()
+        .map(|f| {
+            let mut pixels = vec![0u8; (side * side * 4) as usize];
+            for y in 0..h.min(f.height.saturating_sub(y0)) {
+                for x in 0..w.min(f.width.saturating_sub(x0)) {
+                    let from = (((y + y0) * f.width + x + x0) * 4) as usize;
+                    let to = (((y + dy) * side + x + dx) * 4) as usize;
+                    pixels[to..to + 4].copy_from_slice(&f.pixels[from..from + 4]);
+                }
+            }
+            Image { width: side, height: side, pixels }
+        })
+        .collect()
+}
+
 pub struct IconSet {
     pub icons: Vec<HICON>,
 }
 
 impl IconSet {
-    /// Tray frames: built-in art is black, so it is tinted light on a dark taskbar.
-    /// Custom art keeps its own colours.
+    /// Tray frames, tinted light on a dark taskbar and dark on a light one.
     pub fn build(key: &str, size: u32, dark_taskbar: bool) -> IconSet {
-        let mut frames = load_frames(key);
-        if frames.is_empty() {
-            frames = load_frames("cat");
-        }
-        let custom = !BUILT_IN.iter().any(|(k, _)| *k == key);
-        let icons = frames
-            .iter()
-            .map(|frame| {
-                let resized = resize(frame, size);
-                if custom {
-                    resized
-                } else if dark_taskbar {
-                    tint(&resized, [0xF2, 0xF1, 0xEC])
-                } else {
-                    tint(&resized, [0x1F, 0x1E, 0x1C])
-                }
-            })
-            .filter_map(|image| create_icon(&image))
-            .collect();
+        let rgb = if dark_taskbar { [0xF2, 0xF1, 0xEC] } else { [0x1F, 0x1E, 0x1C] };
+        let icons = Art::load(key).at(size, rgb).iter().filter_map(create_icon).collect();
         IconSet { icons }
     }
 }
